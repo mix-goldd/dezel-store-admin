@@ -46,8 +46,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sg input:focus{border-color:var(--gold);outline:none}
 .actbar{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 0 16px;margin-top:8px;background:linear-gradient(to top,var(--bg) 72%,transparent)}
 .actbar .btn:first-child{flex:1}
-.tabs{display:flex;gap:8px;padding:12px 20px 0;max-width:900px;margin:0 auto}
-.tab{font-size:14px;padding:0 2px;flex:1;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;cursor:pointer;color:var(--mut)}
+.tabs{display:flex;gap:8px;padding:12px 20px 0;max-width:900px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.tab{font-size:14px;padding:0 14px;flex:1 0 auto;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;cursor:pointer;color:var(--mut)}
 .tab.on{border-color:var(--gold);color:var(--gold2)}
 .crow{grid-template-columns:1fr}
 .stbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -62,6 +62,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip.out{color:var(--red);border-color:rgba(208,106,95,.5)}
 .gr{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .gr input{width:110px;background:var(--card);border:1px solid var(--line);padding:0 10px;border-radius:8px;min-height:40px}
+.cg{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--card)}
+.cg summary{padding:0 14px;min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--gold2)}
+.cb{padding:6px 14px 10px}
+.cb .sg input,.cb .sg textarea{background:var(--bg)}
+.sg textarea{width:100%;border:1px solid var(--line);padding:11px 12px;border-radius:8px;min-height:92px;margin-bottom:8px}
+.sg input+input{margin-top:8px}
 @media(min-width:561px){.tools{grid-template-columns:1fr 200px auto}.tools input{grid-column:auto}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:20;overflow-y:auto}
 .modal.open{display:block}
@@ -84,7 +90,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
 </div>
 <div id="app" hidden>
   <div class="bar"><span style="white-space:nowrap"><span class="brand">DÉZEL</span> <span style="color:var(--mut);font-weight:300;margin-inline-start:8px">لوحة التحكم</span></span><button class="btn ghost" id="out">خروج</button></div>
-  <div class="tabs"><button class="tab on" data-t="p">المنتجات</button><button class="tab" data-t="o">الطلبات<span id="onew"></span></button><button class="tab" data-t="c">التصنيفات</button><button class="tab" data-t="s">الإعدادات</button></div>
+  <div class="tabs"><button class="tab on" data-t="p">المنتجات</button><button class="tab" data-t="o">الطلبات<span id="onew"></span></button><button class="tab" data-t="c">التصنيفات</button><button class="tab" data-t="b">البنرات</button><button class="tab" data-t="w">المحتوى</button><button class="tab" data-t="u">المستخدمين</button><button class="tab" data-t="s">الإعدادات</button></div>
   <div class="wrap" id="pview">
     <div class="tools"><input id="q" placeholder="ابحث باسم المنتج" aria-label="بحث"><select id="fc" aria-label="التصنيف"></select><button class="btn" id="add">إضافة منتج</button></div>
     <div id="list"></div>
@@ -96,6 +102,27 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="wrap" id="cview" hidden>
     <div class="tools" style="grid-template-columns:1fr"><button class="btn" id="cadd">إضافة تصنيف</button></div>
     <div id="clist"></div>
+  </div>
+  <div class="wrap" id="wview" hidden>
+    <p class="sub" style="margin:18px 0 12px;line-height:1.8">عدّل أي نص أو رابط في المتجر بالعربي والإنجليزي. لو سبت الخانة فاضية، بيرجع النص الأصلي. التعديلات بتظهر في المتجر بعد تحديث الصفحة.</p>
+    <div id="cform"></div>
+    <div class="actbar"><button class="btn" id="csave">حفظ التعديلات</button></div>
+  </div>
+  <div class="wrap" id="bview" hidden>
+    <div class="cg" style="padding:14px;margin:18px 0 14px">
+      <div class="nm" style="color:var(--gold2);margin-bottom:4px">البنرات التلقائية</div>
+      <p class="sub" style="margin-bottom:12px;line-height:1.8">المنتجات اللي ليها سعر قبل الخصم وعليها صورة بتظهر كبنر "عرض". والأكثر مبيعًا بيتحسب من الطلبات آخر 90 يوم، وكمان أي منتج علّمته "أكثر مبيعًا".</p>
+      <div class="g2k"><div class="f"><label for="bo">العروض</label><select id="bo"><option value="1">تلقائي</option><option value="0">إيقاف</option></select></div><div class="f"><label for="bb">الأكثر مبيعًا</label><select id="bb"><option value="1">تلقائي</option><option value="0">إيقاف</option></select></div></div>
+      <div class="g2k"><div class="f"><label for="bm">أقصى عدد بنرات تلقائية</label><input id="bm" type="number" min="0" max="12" inputmode="numeric"></div><div class="f"><label for="bi">التبديل كل (ثواني)</label><input id="bi" type="number" min="3" max="15" inputmode="numeric"></div></div>
+      <button class="btn" id="bsv" style="width:100%">حفظ إعدادات البنرات</button>
+    </div>
+    <div class="tools" style="grid-template-columns:1fr"><button class="btn" id="badd">إضافة بنر</button></div>
+    <div id="blist"></div>
+  </div>
+  <div class="wrap" id="uview" hidden>
+    <div class="tools" style="grid-template-columns:1fr"><button class="btn" id="uadd">إضافة مستخدم</button></div>
+    <p class="sub" style="margin:0 0 12px;line-height:1.8">كل مستخدم بيدخل لوحة التحكم باسم مستخدم وكلمة مرور، وبنفس الصلاحيات كاملة.</p>
+    <div id="ulist"></div>
   </div>
   <div class="wrap" id="sview" hidden>
     <h3 style="margin-top:22px">مفتاح imgbb لرفع الصور</h3>
@@ -115,6 +142,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="sh"><h3 id="mt">منتج جديد</h3><button class="bt" id="x">إغلاق</button></div>
   <div class="pv" id="pv" role="button" tabindex="0">اختر صورة المنتج</div><input type="file" id="fi" accept="image/*" hidden>
   <div class="g2k"><div class="f"><label for="fcat">التصنيف</label><select id="fcat"></select></div><div class="f"><label for="fp">السعر ($)</label><input id="fp" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+  <div class="g2k"><div class="f"><label for="fop">السعر قبل الخصم (للعروض)</label><input id="fop" type="number" min="0" step="0.01" inputmode="decimal"></div><div class="f"><label for="ffe">أكثر مبيعًا (يدوي)</label><select id="ffe"><option value="0">لا</option><option value="1">نعم</option></select></div></div>
   <div class="f"><label for="fk">المخزون (عدد القطع المتاحة)</label><input id="fk" type="number" min="0" step="1" inputmode="numeric"></div>
   <div class="f"><label for="fn">اسم المنتج</label><input id="fn"></div>
   <div class="g2"><div class="f"><label for="fte">النوع (English)</label><input id="fte" placeholder="Eau de Parfum · 100ml"></div><div class="f"><label for="fta">النوع (عربي)</label><input id="fta" placeholder="أو دو بارفان · 100 مل"></div></div>
@@ -136,9 +164,28 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="g2k"><div class="f"><label for="cso">الترتيب</label><input id="cso" type="number" value="0"></div><div class="f"><label for="cpb">الحالة</label><select id="cpb"><option value="1">ظاهر في المتجر</option><option value="0">مخفي</option></select></div></div>
   <div class="actbar"><button class="btn" id="csv">حفظ</button><button class="btn ghost" id="ccl">إلغاء</button></div>
 </div></div>
+<div class="modal" id="um"><div class="sheet">
+  <div class="sh"><h3 id="umt">مستخدم جديد</h3><button class="bt" id="ux">إغلاق</button></div>
+  <div class="f"><label for="uu">اسم المستخدم (حروف إنجليزي وأرقام)</label><input id="uu" type="text" dir="ltr" autocapitalize="none" autocomplete="off" spellcheck="false"></div>
+  <div class="f"><label for="up" id="upl">كلمة المرور (8 أحرف على الأقل)</label><input id="up" type="text" dir="ltr" autocapitalize="none" autocomplete="off" spellcheck="false"></div>
+  <p class="sub" id="uhint" style="margin-bottom:10px;line-height:1.8"></p>
+  <div class="actbar"><button class="btn" id="usv">حفظ</button><button class="btn ghost" id="ucl">إلغاء</button></div>
+</div></div>
+<div class="modal" id="bmd"><div class="sheet">
+  <div class="sh"><h3 id="bmt">بنر جديد</h3><button class="bt" id="bx">إغلاق</button></div>
+  <div class="pv" id="bpv" role="button" tabindex="0">اختر صورة البنر</div><input type="file" id="bfi" accept="image/*" hidden>
+  <div class="g2k"><div class="f"><label for="bte">العنوان (English)</label><input id="bte" dir="ltr"></div><div class="f"><label for="bta">العنوان (عربي)</label><input id="bta"></div></div>
+  <div class="g2k"><div class="f"><label for="bse">النص (English)</label><input id="bse" dir="ltr"></div><div class="f"><label for="bsa">النص (عربي)</label><input id="bsa"></div></div>
+  <div class="g2k"><div class="f"><label for="bbe">نص الزر (English)</label><input id="bbe" dir="ltr"></div><div class="f"><label for="bba">نص الزر (عربي)</label><input id="bba"></div></div>
+  <div class="f"><label for="blt">الضغط على البنر يفتح</label><select id="blt"><option value="none">لا شيء</option><option value="shop">المتجر</option><option value="product">منتج معيّن</option><option value="url">رابط خارجي</option></select></div>
+  <div class="f" id="blv"></div>
+  <div class="g2k"><div class="f"><label for="bso">الترتيب</label><input id="bso" type="number" value="0"></div><div class="f"><label for="bpb">الحالة</label><select id="bpb"><option value="1">ظاهر</option><option value="0">مخفي</option></select></div></div>
+  <div class="actbar"><button class="btn" id="bsave">حفظ</button><button class="btn ghost" id="bcl">إلغاء</button></div>
+</div></div>
 <div class="toast" id="ts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
+<script src="../config.js"></script>
+<script src="../schema.js"></script>
 <script>
 (function () {
   const C = window.DEZEL || {}, $ = id => document.getElementById(id);
@@ -155,7 +202,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     $('fc').innerHTML = '<option value="">كل التصنيفات</option>' + o; $('fc').value = keep; $('fcat').innerHTML = o;
   }
 
-  function enter() { $('login').hidden = true; $('app').hidden = false; load(); loadKey(); loadOrders(); loadShip(); }
+  function enter() { $('login').hidden = true; $('app').hidden = false; load(); loadKey(); loadOrders(); loadShip(); loadContent(); loadUsers(); loadBanners(); }
   $('go').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim().toLowerCase() + DOMAIN, password: $('pw').value });
     error ? toast('اسم المستخدم أو كلمة المرور غير صحيحة', 1) : enter();
@@ -203,7 +250,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     $('mt').textContent = r ? 'تعديل المنتج' : 'منتج جديد';
     $('fcat').value = r ? r.cat : (cats[0] ? cats[0].slug : ''); $('fn').value = r ? r.name : ''; $('fp').value = r ? r.price : '';
     $('fte').value = r ? r.type_en : ''; $('fta').value = r ? r.type_ar : ''; $('fde').value = r ? r.desc_en : ''; $('fda').value = r ? r.desc_ar : '';
-    $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : '';
+    $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : ''; $('fop').value = r && r.old_price != null ? r.old_price : ''; $('ffe').value = r && r.featured ? '1' : '0';
     specs($('fcat').value, r ? r.specs || [] : []); showPv(r && r.image_url);
     $('md').classList.add('open');
   }
@@ -215,20 +262,21 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   $('cl').onclick = $('x').onclick = () => $('md').classList.remove('open');
 
   // photos are resized before upload so the store stays fast
-  const shrink = f => new Promise(res => {
+  const shrink = (f, max = 1200) => new Promise(res => {
     const im = new Image();
-    im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(res, 'image/jpeg', .85); };
+    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(res, 'image/jpeg', .85); };
     im.src = URL.createObjectURL(f);
   });
   $('sv').onclick = async () => {
-    const name = $('fn').value.trim(), price = parseFloat($('fp').value), stock = parseInt($('fk').value);
+    const name = $('fn').value.trim(), price = parseFloat($('fp').value), stock = parseInt($('fk').value), oldp = parseFloat($('fop').value);
     if (!name || isNaN(price)) return toast('اكتب اسم المنتج وسعره', 1);
     if (isNaN(stock) || stock < 0) return toast('اكتب المخزون (0 أو أكتر)', 1);
+    if (!isNaN(oldp) && oldp <= price) return toast('السعر قبل الخصم لازم يكون أكبر من السعر الحالي', 1);
     $('sv').disabled = true;
     try {
       let url = cur && cur.image_url || null;
       if (file) url = await upImg(await shrink(file));
-      const body = { cat: $('fcat').value, name, price, stock, type_en: $('fte').value.trim(), type_ar: $('fta').value.trim(), desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: [0, 1, 2].map(i => ({ en: $('s' + i + 'e').value.trim(), ar: $('s' + i + 'a').value.trim() })), image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
+      const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, type_en: $('fte').value.trim(), type_ar: $('fta').value.trim(), desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: [0, 1, 2].map(i => ({ en: $('s' + i + 'e').value.trim(), ar: $('s' + i + 'a').value.trim() })), image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
       const { error } = cur ? await sb.from('products').update(body).eq('id', cur.id) : await sb.from('products').insert(body);
       if (error) throw error;
       $('md').classList.remove('open'); toast('تم الحفظ'); load();
@@ -239,7 +287,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   document.querySelectorAll('.tab').forEach(t => {
     t.onclick = () => {
       document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-      $('pview').hidden = t.dataset.t !== 'p'; $('cview').hidden = t.dataset.t !== 'c'; $('sview').hidden = t.dataset.t !== 's'; $('oview').hidden = t.dataset.t !== 'o';
+      $('pview').hidden = t.dataset.t !== 'p'; $('cview').hidden = t.dataset.t !== 'c'; $('sview').hidden = t.dataset.t !== 's'; $('oview').hidden = t.dataset.t !== 'o'; $('wview').hidden = t.dataset.t !== 'w'; $('uview').hidden = t.dataset.t !== 'u'; $('bview').hidden = t.dataset.t !== 'b';
     };
   });
   // ----- categories: add, edit, show/hide, delete -----
@@ -364,6 +412,146 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     const list = [...document.querySelectorAll('#gl input')].map(i => ({ governorate: i.dataset.g, fee: Math.max(0, parseFloat(i.value) || 0) }));
     const a = await sb.from('shipping_rates').upsert(list), b = await sb.from('settings').upsert({ key: 'free_shipping_over', value: fs === '' ? '' : String(parseFloat(fs)) });
     (a.error || b.error) ? toast('تعذّر الحفظ. تأكد إن حسابك مضاف كمدير', 1) : toast('تم حفظ مصاريف الشحن');
+  };
+  // ----- site content: every text and link in the store -----
+  const SCHEMA = window.DEZEL_SCHEMA || [];
+  let content = {};
+  const cid = (k, l) => 'c_' + k.replace(/\./g, '_') + '_' + l;
+  async function loadContent() {
+    const { data } = await sb.from('site_content').select('*');
+    content = {}; (data || []).forEach(r => { content[r.key] = r; });
+    drawContent();
+  }
+  function cfield(f, lang) {
+    const c = content[f.k], v = c ? c[lang] : f[lang], ph = lang === 'en' ? 'English' : 'عربي', dir = lang === 'en' ? ' dir="ltr"' : '';
+    const common = ' id="' + cid(f.k, lang) + '" placeholder="' + ph + '" aria-label="' + esc(f.l) + ' ' + ph + '"' + dir;
+    return f.t === 'long' ? '<textarea rows="4"' + common + '>' + esc(v) + '</textarea>' : '<input' + (f.t === 'num' ? ' inputmode="numeric"' : '') + common + ' value="' + esc(v) + '">';
+  }
+  function drawContent() {
+    const groups = {}; SCHEMA.forEach(f => { (groups[f.g] = groups[f.g] || []).push(f); });
+    $('cform').innerHTML = Object.entries(groups).map(([g, fs]) => '<details class="cg"><summary>' + esc(g) + '</summary><div class="cb">' + fs.map(f => '<div class="sg"><div class="sl">' + esc(f.l) + '</div>' + cfield(f, 'en') + (f.t === 'url' || f.t === 'num' ? '' : cfield(f, 'ar')) + '</div>').join('') + '</div></details>').join('');
+  }
+  $('csave').onclick = async () => {
+    const up = [], del = [];
+    SCHEMA.forEach(f => {
+      const en = ($(cid(f.k, 'en')).value || '').trim(), arEl = $(cid(f.k, 'ar')), ar = arEl ? arEl.value.trim() : '';
+      if (!en || (en === (f.en || '') && ar === (f.ar || ''))) { if (content[f.k]) del.push(f.k); } else up.push({ key: f.k, en, ar });
+    });
+    $('csave').disabled = true;
+    const a = up.length ? await sb.from('site_content').upsert(up) : {}, b = del.length ? await sb.from('site_content').delete().in('key', del) : {};
+    $('csave').disabled = false;
+    if (a.error || b.error) return toast('تعذّر الحفظ. تأكد إن حسابك مضاف كمدير', 1);
+    toast('تم الحفظ. التعديلات بتظهر في المتجر بعد تحديث الصفحة'); loadContent();
+  };
+  // ----- dashboard users: add, rename, change password, delete (through a secure server function) -----
+  let ucur = null;
+  async function callUsers(action, payload) {
+    const { data, error } = await sb.functions.invoke('admin-users', { body: Object.assign({ action }, payload || {}) });
+    if (!error) return { data };
+    let code = 'failed';
+    try { code = (await error.context.json()).error || code; } catch (e) {}
+    return { error: code };
+  }
+  const UERR = { bad_username: 'اسم المستخدم لازم يكون من 3 إلى 30 حرف إنجليزي أو أرقام (مسموح . _ -)', weak_password: 'كلمة المرور لازم تكون 8 أحرف على الأقل', exists: 'اسم المستخدم ده موجود بالفعل', not_found: 'المستخدم مش موجود', self: 'مينفعش تحذف الحساب اللي داخل بيه', last: 'مينفعش تحذف آخر مستخدم', forbidden: 'مفيش عندك صلاحية', unauthorized: 'ادخل من جديد', failed: 'تعذّر تنفيذ الطلب' };
+  async function loadUsers() {
+    const r = await callUsers('list');
+    if (r.error) { $('ulist').innerHTML = '<p class="empty">' + (UERR[r.error] || UERR.failed) + '</p>'; return; }
+    $('ulist').innerHTML = r.data.users.map(u => '<div class="row crow" data-u="' + esc(u.username) + '"><div class="nm" dir="ltr" style="text-align:start">' + esc(u.username) + (u.me ? ' <span class="badge" dir="rtl">أنت</span>' : '') + '</div><div class="acts"><button class="bt" data-a="uedit">تعديل</button>' + (u.me ? '' : '<button class="bt red" data-a="udel">حذف</button>') + '</div></div>').join('');
+  }
+  function uform(u) {
+    ucur = u; $('umt').textContent = u ? 'تعديل المستخدم' : 'مستخدم جديد';
+    $('uu').value = u || ''; $('up').value = '';
+    $('upl').textContent = u ? 'كلمة مرور جديدة (اتركها فاضية لو مش عايز تغيّرها)' : 'كلمة المرور (8 أحرف على الأقل)';
+    $('uhint').textContent = u ? 'غيّر اسم المستخدم أو كلمة المرور أو الاتنين. لو غيّرت اسم الحساب اللي داخل بيه هتدخل من جديد.' : 'المستخدم الجديد بيدخل بنفس الصلاحيات كاملة.';
+    $('um').classList.add('open');
+  }
+  $('uadd').onclick = () => uform(null);
+  $('ucl').onclick = $('ux').onclick = () => $('um').classList.remove('open');
+  $('usv').onclick = async () => {
+    const name = $('uu').value.trim().toLowerCase(), pw = $('up').value;
+    $('usv').disabled = true;
+    const r = ucur ? await callUsers('update', { username: ucur, new_username: name, password: pw }) : await callUsers('create', { username: name, password: pw });
+    $('usv').disabled = false;
+    if (r.error) return toast(UERR[r.error] || UERR.failed, 1);
+    $('um').classList.remove('open');
+    if (r.data && r.data.relogin) { toast('تم التغيير. ادخل من جديد'); await sb.auth.signOut(); setTimeout(() => location.reload(), 900); return; }
+    toast(ucur ? 'تم حفظ التعديل' : 'تمت إضافة المستخدم'); loadUsers();
+  };
+  $('ulist').onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const u = b.closest('.row').dataset.u;
+    if (b.dataset.a === 'uedit') return uform(u);
+    if (!confirm('حذف المستخدم "' + u + '"؟ مش هيقدر يدخل لوحة التحكم تاني.')) return;
+    const r = await callUsers('delete', { username: u });
+    r.error ? toast(UERR[r.error] || UERR.failed, 1) : (toast('تم الحذف'), loadUsers());
+  };
+  // ----- home banners -----
+  let banners = [], bcur = null, bfile = null;
+  const LT = { none: 'بدون رابط', shop: 'يفتح المتجر', product: 'يفتح منتج', url: 'رابط خارجي' };
+  async function loadBanners() {
+    const [b, c] = await Promise.all([sb.from('banners').select('*').order('sort').order('created_at'), sb.from('site_content').select('*').like('key', 'bn.%')]);
+    banners = b.data || [];
+    const m = {}; (c.data || []).forEach(r => { m[r.key] = r.en; });
+    $('bo').value = m['bn.offers'] === '0' ? '0' : '1'; $('bb').value = m['bn.best'] === '0' ? '0' : '1';
+    $('bm').value = m['bn.max'] || '6'; $('bi').value = m['bn.interval'] || '5';
+    drawBanners();
+  }
+  function drawBanners() {
+    $('blist').innerHTML = banners.length ? banners.map(b => '<div class="row" data-id="' + b.id + '"><div class="th" style="background-image:url(\'' + esc(b.image_url) + '\')"></div><div><div class="nm">' + esc(b.title_ar || b.title_en || 'بدون عنوان') + '</div><div class="sub">' + LT[b.link_type] + ' · الترتيب ' + b.sort + '</div></div><div class="acts"><button class="st ' + (b.published ? 'on' : '') + '" data-a="bpub">' + (b.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="bedit">تعديل</button><button class="bt red" data-a="bdel">حذف</button></div></div>').join('') : '<p class="empty">لا توجد بنرات. اضغط "إضافة بنر". بنرات العروض والأكثر مبيعًا بتتضاف تلقائي من المنتجات.</p>';
+  }
+  $('bsv').onclick = async () => {
+    const list = [['bn.offers', $('bo').value], ['bn.best', $('bb').value], ['bn.max', String(Math.max(0, Math.min(12, parseInt($('bm').value) || 0)))], ['bn.interval', String(Math.max(3, Math.min(15, parseInt($('bi').value) || 5)))]].map(([key, en]) => ({ key, en, ar: '' }));
+    const { error } = await sb.from('site_content').upsert(list);
+    error ? toast('تعذّر الحفظ', 1) : toast('تم حفظ إعدادات البنرات');
+  };
+  const setBpv = u => { $('bpv').style.backgroundImage = u ? 'url("' + u + '")' : ''; $('bpv').textContent = u ? '' : 'اختر صورة البنر (الأفضل طولية 4:5)'; };
+  function blink(v) {
+    const t = $('blt').value, box = $('blv');
+    if (t === 'product') box.innerHTML = '<label for="blvs">المنتج</label><select id="blvs">' + rows.map(r => '<option value="' + r.id + '"' + (r.id === v ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('') + '</select>';
+    else if (t === 'url') box.innerHTML = '<label for="blvs">الرابط</label><input id="blvs" type="url" dir="ltr" placeholder="https://" value="' + esc(v) + '">';
+    else box.innerHTML = '';
+  }
+  function bform(b) {
+    bcur = b; bfile = null; $('bfi').value = '';
+    $('bmt').textContent = b ? 'تعديل البنر' : 'بنر جديد';
+    $('bte').value = b ? b.title_en : ''; $('bta').value = b ? b.title_ar : ''; $('bse').value = b ? b.sub_en : ''; $('bsa').value = b ? b.sub_ar : '';
+    $('bbe').value = b ? b.btn_en : ''; $('bba').value = b ? b.btn_ar : '';
+    $('blt').value = b ? b.link_type : 'none'; blink(b ? b.link_value : '');
+    $('bpb').value = b && !b.published ? '0' : '1'; $('bso').value = b ? b.sort : banners.length;
+    setBpv(b && b.image_url); $('bmd').classList.add('open');
+  }
+  $('blt').onchange = () => blink('');
+  $('bpv').onclick = () => $('bfi').click();
+  $('bpv').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') $('bfi').click(); };
+  $('bfi').onchange = () => { bfile = $('bfi').files[0]; if (bfile) setBpv(URL.createObjectURL(bfile)); };
+  $('badd').onclick = () => bform(null);
+  $('bcl').onclick = $('bx').onclick = () => $('bmd').classList.remove('open');
+  $('bsave').onclick = async () => {
+    let url = bcur && bcur.image_url || null;
+    if (!bfile && !url) return toast('اختر صورة للبنر', 1);
+    $('bsave').disabled = true;
+    try {
+      if (bfile) url = await upImg(await shrink(bfile, 1600));
+      const lt = $('blt').value, lv = $('blvs') ? $('blvs').value.trim() : '';
+      if (lt === 'url' && !/^https?:\/\//i.test(lv)) throw new Error('badurl');
+      const body = { image_url: url, title_en: $('bte').value.trim(), title_ar: $('bta').value.trim(), sub_en: $('bse').value.trim(), sub_ar: $('bsa').value.trim(), btn_en: $('bbe').value.trim(), btn_ar: $('bba').value.trim(), link_type: lt, link_value: (lt === 'product' || lt === 'url') ? lv : '', published: $('bpb').value === '1', sort: parseInt($('bso').value) || 0 };
+      const { error } = bcur ? await sb.from('banners').update(body).eq('id', bcur.id) : await sb.from('banners').insert(body);
+      if (error) throw error;
+      $('bmd').classList.remove('open'); toast('تم الحفظ'); loadBanners();
+    } catch (e) { toast(e.message === 'nokey' ? 'أضف مفتاح imgbb من تبويب الإعدادات أولًا' : e.message === 'imgbb' ? 'تعذّر رفع الصورة. تأكد من مفتاح imgbb' : e.message === 'badurl' ? 'اكتب رابط يبدأ بـ https://' : 'تعذّر الحفظ', 1); }
+    $('bsave').disabled = false;
+  };
+  $('blist').onclick = async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const id = b.closest('.row').dataset.id, x = banners.find(v => v.id === id);
+    if (b.dataset.a === 'bedit') return bform(x);
+    if (b.dataset.a === 'bpub') {
+      const { error } = await sb.from('banners').update({ published: !x.published }).eq('id', id);
+      return error ? toast('تعذّر التحديث', 1) : (x.published = !x.published, drawBanners());
+    }
+    if (!confirm('حذف البنر ده؟')) return;
+    const { error } = await sb.from('banners').delete().eq('id', id);
+    error ? toast('تعذّر الحذف', 1) : (banners = banners.filter(v => v.id !== id), drawBanners(), toast('تم الحذف'));
   };
 })();
 </script>
