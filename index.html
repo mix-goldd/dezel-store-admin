@@ -83,6 +83,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
 @media(max-width:560px){.g2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.sm-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s}
+.sm-ov.on{opacity:1}
+.sm-box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 20px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6);transform:translateY(14px) scale(.97);transition:transform .22s}
+.sm-ov.on .sm-box{transform:none}
+.sm-t{font-size:12px;color:var(--mut);letter-spacing:.08em;margin-bottom:4px}
+.sm-n{font-size:17px;font-weight:700;color:var(--gold2);line-height:1.5;margin-bottom:4px;word-break:break-word}
+.sm-cur{font-size:13px;color:var(--mut);margin-bottom:18px}
+.sm-row{display:flex;align-items:center;gap:10px;direction:ltr}
+.sm-row input{flex:1;min-width:0;text-align:center;font-size:34px;font-weight:700;font-family:inherit;color:var(--txt);background:#0b0b0b;border:1px solid var(--line);border-radius:12px;min-height:64px;padding:0}
+.sm-row input:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 3px rgba(200,145,90,.18)}
+.sm-step{width:56px;height:64px;flex:none;border-radius:12px;border:1px solid var(--line);background:none;color:var(--gold2);font-size:28px;cursor:pointer;font-family:inherit}
+.sm-step:active{background:rgba(200,145,90,.14);border-color:var(--gold)}
+.sm-chips{display:flex;gap:8px;margin:12px 0 0;justify-content:center;flex-wrap:wrap}
+.sm-chips button{background:none;border:1px solid var(--line);color:var(--gold2);border-radius:20px;min-height:38px;padding:0 16px;cursor:pointer;font-family:inherit;font-size:14px}
+.sm-chips button:active{border-color:var(--gold);background:rgba(200,145,90,.14)}
+.sm-err{min-height:20px;margin-top:10px;font-size:13px;color:var(--red);text-align:center}
+.sm-acts{display:flex;gap:10px;margin-top:8px}
+.sm-acts .btn{flex:1}
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}a,button,input,select,textarea,label,summary,[role=button],[onclick]{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 </style></head><body>
 <div id="login" class="login" hidden>
   <div class="brand">DÉZEL</div>
@@ -238,14 +257,42 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     $('list').innerHTML = L.length ? L.map(r => '<div class="row" data-id="' + r.id + '"><div class="th"' + (r.image_url ? ' style="background-image:url(\'' + esc(r.image_url) + '\')"' : '') + '>' + (r.image_url ? '' : 'بدون صورة') + '</div><div><div class="nm">' + esc(r.name) + '</div><div class="sub"><span class="badge">' + esc(CATS[r.cat] || r.cat) + '</span>' + ((r.product_variants || []).length > 1 ? 'من ' : '') + '$' + Number(r.price) + '</div><div style="margin-top:6px"><button class="chip' + (r.stock > 0 ? '' : ' out') + '" data-a="stock">' + (r.stock > 0 ? 'المخزون: ' + r.stock : 'نفد المخزون') + ' ✎</button></div></div><div class="acts"><button class="st ' + (r.published ? 'on' : '') + '" data-a="pub">' + (r.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="edit">تعديل</button><button class="bt red" data-a="del">حذف</button></div></div>').join('') : '<p class="empty">لا توجد منتجات. اضغط "إضافة منتج" لتبدأ.</p>';
   }
   $('q').oninput = draw; $('fc').onchange = draw;
+  // نافذة تصميم لكتابة المخزون بدل نافذة المتصفح
+  function stockModal(name, cur) {
+    return new Promise(res => {
+      const ov = document.createElement('div'); ov.className = 'sm-ov';
+      ov.innerHTML = '<div class="sm-box" role="dialog" aria-modal="true" aria-label="تعديل المخزون"><div class="sm-t">تعديل المخزون</div><div class="sm-n">' + esc(name) + '</div><div class="sm-cur">الكمية الحالية: ' + (Number(cur) || 0) + '</div>' +
+        '<div class="sm-row"><button type="button" class="sm-step" data-d="1" aria-label="زيادة">+</button><input id="smI" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="المخزون الجديد"><button type="button" class="sm-step" data-d="-1" aria-label="نقص">−</button></div>' +
+        '<div class="sm-chips"><button type="button" data-a="-10">−10</button><button type="button" data-a="-5">−5</button><button type="button" data-a="5">+5</button><button type="button" data-a="10">+10</button><button type="button" data-z="1">صفر (نفد)</button></div>' +
+        '<div class="sm-err" id="smE"></div><div class="sm-acts"><button type="button" class="btn" id="smOk">حفظ</button><button type="button" class="btn ghost" id="smNo">إلغاء</button></div></div>';
+      document.body.appendChild(ov);
+      const inp = ov.querySelector('#smI'), err = ov.querySelector('#smE');
+      const get = () => { const t = inp.value.replace(/[^0-9]/g, ''); return t === '' ? null : parseInt(t, 10); };
+      const set = n => { inp.value = String(Math.max(0, Math.min(99999, n))); err.textContent = ''; };
+      set(Number(cur) || 0);
+      const close = v => { ov.classList.remove('on'); document.removeEventListener('keydown', key, true); setTimeout(() => ov.remove(), 200); res(v); };
+      const ok = () => { const n = get(); if (n === null) { err.textContent = 'اكتب رقم المخزون'; inp.focus(); return; } close(n); };
+      const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(null); } else if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+      document.addEventListener('keydown', key, true);
+      inp.oninput = () => { inp.value = inp.value.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/[^0-9]/g, '').slice(0, 5); err.textContent = ''; };
+      ov.onclick = e => {
+        if (e.target === ov) return close(null);
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.d) set((get() || 0) + parseInt(b.dataset.d, 10));
+        else if (b.dataset.a) set((get() || 0) + parseInt(b.dataset.a, 10));
+        else if (b.dataset.z) set(0);
+        else if (b.id === 'smOk') ok(); else if (b.id === 'smNo') close(null);
+      };
+      requestAnimationFrame(() => { ov.classList.add('on'); inp.focus(); inp.select(); });
+    });
+  }
   $('list').onclick = async e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const id = b.closest('.row').dataset.id, r = rows.find(x => x.id === id);
     if (b.dataset.a === 'edit') form(r);
     else if (b.dataset.a === 'stock') {
       if ((r.product_variants || []).length) return form(r);
-      const v = prompt('المخزون الجديد لـ ' + r.name, r.stock); if (v === null) return;
-      const n = parseInt(v); if (isNaN(n) || n < 0) return toast('اكتب رقم صحيح', 1);
+      const n = await stockModal(r.name, r.stock); if (n === null) return;
       const { error } = await sb.from('products').update({ stock: n }).eq('id', id);
       error ? toast('تعذّر التحديث', 1) : (r.stock = n, draw(), toast('تم تحديث المخزون'));
     } else if (b.dataset.a === 'pub') {
