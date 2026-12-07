@@ -68,6 +68,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cb .sg input,.cb .sg textarea{background:var(--bg)}
 .sg textarea{width:100%;border:1px solid var(--line);padding:11px 12px;border-radius:8px;min-height:92px;margin-bottom:8px}
 .sg input+input{margin-top:8px}
+.vr{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--card)}
+.vr input{width:100%;background:var(--bg);border:1px solid var(--line);padding:0 10px;border-radius:8px;min-height:44px}
 @media(min-width:561px){.tools{grid-template-columns:1fr 200px auto}.tools input{grid-column:auto}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:20;overflow-y:auto}
 .modal.open{display:block}
@@ -104,9 +106,13 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     <div id="clist"></div>
   </div>
   <div class="wrap" id="wview" hidden>
-    <p class="sub" style="margin:18px 0 12px;line-height:1.8">عدّل أي نص أو رابط في المتجر بالعربي والإنجليزي. لو سبت الخانة فاضية، بيرجع النص الأصلي. التعديلات بتظهر في المتجر بعد تحديث الصفحة.</p>
+    <p class="sub" style="margin:18px 0 12px;line-height:1.8">المقالات والمجموعات ورسائل الشريط: كل عنصر بيتحفظ من نافذته (إضافة وتعديل وإخفاء وحذف). وباقي النصوص والروابط تحت وبتتحفظ بزر "حفظ النصوص والروابط". لو سبت خانة فاضية بيرجع النص الأصلي. التعديلات بتظهر في المتجر بعد تحديث الصفحة.</p>
+    <details class="cg" open><summary>المقالات</summary><div class="cb"><button class="btn" data-add="article" style="width:100%;margin-bottom:12px">إضافة مقال</button><div id="il_article"></div></div></details>
+    <details class="cg"><summary>المجموعات</summary><div class="cb"><button class="btn" data-add="collection" style="width:100%;margin-bottom:12px">إضافة مجموعة</button><div id="il_collection"></div></div></details>
+    <details class="cg"><summary>رسائل الشريط المتحرك</summary><div class="cb"><button class="btn" data-add="ticker" style="width:100%;margin-bottom:12px">إضافة رسالة</button><div id="il_ticker"></div></div></details>
+    <p class="sub" style="margin:18px 0 10px;line-height:1.8">باقي النصوص والروابط:</p>
     <div id="cform"></div>
-    <div class="actbar"><button class="btn" id="csave">حفظ التعديلات</button></div>
+    <div class="actbar"><button class="btn" id="csave">حفظ النصوص والروابط</button></div>
   </div>
   <div class="wrap" id="bview" hidden>
     <div class="cg" style="padding:14px;margin:18px 0 14px">
@@ -144,6 +150,10 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="g2k"><div class="f"><label for="fcat">التصنيف</label><select id="fcat"></select></div><div class="f"><label for="fp">السعر ($)</label><input id="fp" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
   <div class="g2k"><div class="f"><label for="fop">السعر قبل الخصم (للعروض)</label><input id="fop" type="number" min="0" step="0.01" inputmode="decimal"></div><div class="f"><label for="ffe">أكثر مبيعًا (يدوي)</label><select id="ffe"><option value="0">لا</option><option value="1">نعم</option></select></div></div>
   <div class="f"><label for="fk">المخزون (عدد القطع المتاحة)</label><input id="fk" type="number" min="0" step="1" inputmode="numeric"></div>
+  <h3>الأحجام والأسعار (اختياري)</h3>
+  <p class="sub" style="margin-bottom:10px;line-height:1.8">لو المنتج بأكتر من حجم (50 مل، 100 مل...) أضف كل حجم بسعره ومخزونه. وقتها السعر والمخزون اللي فوق بيتحسبوا تلقائي من الأحجام.</p>
+  <div id="fvs"></div>
+  <button type="button" class="btn ghost" id="fvadd" style="width:100%;margin-bottom:14px">+ إضافة حجم</button>
   <div class="f"><label for="fn">اسم المنتج</label><input id="fn"></div>
   <div class="g2"><div class="f"><label for="fte">النوع (English)</label><input id="fte" placeholder="Eau de Parfum · 100ml"></div><div class="f"><label for="fta">النوع (عربي)</label><input id="fta" placeholder="أو دو بارفان · 100 مل"></div></div>
   <div class="g2"><div class="f"><label for="fde">الوصف (English)</label><textarea id="fde" rows="4"></textarea></div><div class="f"><label for="fda">الوصف (عربي)</label><textarea id="fda" rows="4"></textarea></div></div>
@@ -182,6 +192,12 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="g2k"><div class="f"><label for="bso">الترتيب</label><input id="bso" type="number" value="0"></div><div class="f"><label for="bpb">الحالة</label><select id="bpb"><option value="1">ظاهر</option><option value="0">مخفي</option></select></div></div>
   <div class="actbar"><button class="btn" id="bsave">حفظ</button><button class="btn ghost" id="bcl">إلغاء</button></div>
 </div></div>
+<div class="modal" id="imd"><div class="sheet">
+  <div class="sh"><h3 id="imt">عنصر جديد</h3><button class="bt" id="imx">إغلاق</button></div>
+  <div id="imf"></div>
+  <div class="g2k"><div class="f"><label for="ipb">الحالة</label><select id="ipb"><option value="1">ظاهر</option><option value="0">مخفي</option></select></div><div class="f"><label for="iso">الترتيب</label><input id="iso" type="number" value="0"></div></div>
+  <div class="actbar"><button class="btn" id="isv">حفظ</button><button class="btn ghost" id="icl">إلغاء</button></div>
+</div></div>
 <div class="toast" id="ts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../config.js"></script>
@@ -202,7 +218,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     $('fc').innerHTML = '<option value="">كل التصنيفات</option>' + o; $('fc').value = keep; $('fcat').innerHTML = o;
   }
 
-  function enter() { $('login').hidden = true; $('app').hidden = false; load(); loadKey(); loadOrders(); loadShip(); loadContent(); loadUsers(); loadBanners(); }
+  function enter() { $('login').hidden = true; $('app').hidden = false; load(); loadKey(); loadOrders(); loadShip(); loadContent(); loadUsers(); loadBanners(); loadItems(); }
   $('go').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: $('em').value.trim().toLowerCase() + DOMAIN, password: $('pw').value });
     error ? toast('اسم المستخدم أو كلمة المرور غير صحيحة', 1) : enter();
@@ -211,7 +227,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   sb.auth.getSession().then(({ data }) => { data.session ? enter() : ($('login').hidden = false); });
 
   async function load() {
-    const [c, p] = await Promise.all([sb.from('categories').select('*').order('sort').order('created_at'), sb.from('products').select('*').order('sort').order('created_at')]);
+    const [c, p] = await Promise.all([sb.from('categories').select('*').order('sort').order('created_at'), sb.from('products').select('*, product_variants(*)').order('sort').order('created_at')]);
     if (c.error || p.error) return toast('تعذّر تحميل البيانات. تأكد من تشغيل ملف SQL', 1);
     cats = c.data; rows = p.data; CATS = {}; cats.forEach(x => { CATS[x.slug] = x.name_ar; });
     fillCats(); draw(); drawCats();
@@ -219,7 +235,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   function draw() {
     const q = $('q').value.trim().toLowerCase(), fc = $('fc').value;
     const L = rows.filter(r => (!fc || r.cat === fc) && (!q || (r.name + ' ' + r.type_en + ' ' + r.type_ar).toLowerCase().includes(q)));
-    $('list').innerHTML = L.length ? L.map(r => '<div class="row" data-id="' + r.id + '"><div class="th"' + (r.image_url ? ' style="background-image:url(\'' + esc(r.image_url) + '\')"' : '') + '>' + (r.image_url ? '' : 'بدون صورة') + '</div><div><div class="nm">' + esc(r.name) + '</div><div class="sub"><span class="badge">' + esc(CATS[r.cat] || r.cat) + '</span>$' + Number(r.price) + '</div><div style="margin-top:6px"><button class="chip' + (r.stock > 0 ? '' : ' out') + '" data-a="stock">' + (r.stock > 0 ? 'المخزون: ' + r.stock : 'نفد المخزون') + ' ✎</button></div></div><div class="acts"><button class="st ' + (r.published ? 'on' : '') + '" data-a="pub">' + (r.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="edit">تعديل</button><button class="bt red" data-a="del">حذف</button></div></div>').join('') : '<p class="empty">لا توجد منتجات. اضغط "إضافة منتج" لتبدأ.</p>';
+    $('list').innerHTML = L.length ? L.map(r => '<div class="row" data-id="' + r.id + '"><div class="th"' + (r.image_url ? ' style="background-image:url(\'' + esc(r.image_url) + '\')"' : '') + '>' + (r.image_url ? '' : 'بدون صورة') + '</div><div><div class="nm">' + esc(r.name) + '</div><div class="sub"><span class="badge">' + esc(CATS[r.cat] || r.cat) + '</span>' + ((r.product_variants || []).length > 1 ? 'من ' : '') + '$' + Number(r.price) + '</div><div style="margin-top:6px"><button class="chip' + (r.stock > 0 ? '' : ' out') + '" data-a="stock">' + (r.stock > 0 ? 'المخزون: ' + r.stock : 'نفد المخزون') + ' ✎</button></div></div><div class="acts"><button class="st ' + (r.published ? 'on' : '') + '" data-a="pub">' + (r.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="edit">تعديل</button><button class="bt red" data-a="del">حذف</button></div></div>').join('') : '<p class="empty">لا توجد منتجات. اضغط "إضافة منتج" لتبدأ.</p>';
   }
   $('q').oninput = draw; $('fc').onchange = draw;
   $('list').onclick = async e => {
@@ -227,6 +243,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     const id = b.closest('.row').dataset.id, r = rows.find(x => x.id === id);
     if (b.dataset.a === 'edit') form(r);
     else if (b.dataset.a === 'stock') {
+      if ((r.product_variants || []).length) return form(r);
       const v = prompt('المخزون الجديد لـ ' + r.name, r.stock); if (v === null) return;
       const n = parseInt(v); if (isNaN(n) || n < 0) return toast('اكتب رقم صحيح', 1);
       const { error } = await sb.from('products').update({ stock: n }).eq('id', id);
@@ -250,7 +267,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     $('mt').textContent = r ? 'تعديل المنتج' : 'منتج جديد';
     $('fcat').value = r ? r.cat : (cats[0] ? cats[0].slug : ''); $('fn').value = r ? r.name : ''; $('fp').value = r ? r.price : '';
     $('fte').value = r ? r.type_en : ''; $('fta').value = r ? r.type_ar : ''; $('fde').value = r ? r.desc_en : ''; $('fda').value = r ? r.desc_ar : '';
-    $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : ''; $('fop').value = r && r.old_price != null ? r.old_price : ''; $('ffe').value = r && r.featured ? '1' : '0';
+    $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : ''; $('fop').value = r && r.old_price != null ? r.old_price : ''; $('ffe').value = r && r.featured ? '1' : '0'; renderVars(r ? (r.product_variants || []) : []);
     specs($('fcat').value, r ? r.specs || [] : []); showPv(r && r.image_url);
     $('md').classList.add('open');
   }
@@ -268,7 +285,9 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     im.src = URL.createObjectURL(f);
   });
   $('sv').onclick = async () => {
-    const name = $('fn').value.trim(), price = parseFloat($('fp').value), stock = parseInt($('fk').value), oldp = parseFloat($('fop').value);
+    const name = $('fn').value.trim(), vr = readVars();
+    if (vr.error) return toast(vr.error, 1);
+    const V = vr.rows, price = V.length ? Math.min(...V.map(v => v.price)) : parseFloat($('fp').value), stock = V.length ? V.reduce((a, v) => a + v.stock, 0) : parseInt($('fk').value), oldp = V.length ? NaN : parseFloat($('fop').value);
     if (!name || isNaN(price)) return toast('اكتب اسم المنتج وسعره', 1);
     if (isNaN(stock) || stock < 0) return toast('اكتب المخزون (0 أو أكتر)', 1);
     if (!isNaN(oldp) && oldp <= price) return toast('السعر قبل الخصم لازم يكون أكبر من السعر الحالي', 1);
@@ -277,8 +296,14 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
       let url = cur && cur.image_url || null;
       if (file) url = await upImg(await shrink(file));
       const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, type_en: $('fte').value.trim(), type_ar: $('fta').value.trim(), desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: [0, 1, 2].map(i => ({ en: $('s' + i + 'e').value.trim(), ar: $('s' + i + 'a').value.trim() })), image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
-      const { error } = cur ? await sb.from('products').update(body).eq('id', cur.id) : await sb.from('products').insert(body);
-      if (error) throw error;
+      const res = cur ? await sb.from('products').update(body).eq('id', cur.id) : await sb.from('products').insert(body).select('id').single();
+      if (res.error) throw res.error;
+      const pid = cur ? cur.id : res.data.id;
+      const keep = V.filter(v => v.id).map(v => v.id), gone = ((cur && cur.product_variants) || []).map(v => v.id).filter(id => !keep.includes(id));
+      if (gone.length) { const r1 = await sb.from('product_variants').delete().in('id', gone); if (r1.error) throw r1.error; }
+      const upd = V.filter(v => v.id).map(v => Object.assign({}, v, { product_id: pid })), ins = V.filter(v => !v.id).map(v => { const c = Object.assign({}, v, { product_id: pid }); delete c.id; return c; });
+      if (upd.length) { const r2 = await sb.from('product_variants').upsert(upd); if (r2.error) throw r2.error; }
+      if (ins.length) { const r3 = await sb.from('product_variants').insert(ins); if (r3.error) throw r3.error; }
       $('md').classList.remove('open'); toast('تم الحفظ'); load();
     } catch (e) { toast(e.message === 'nokey' ? 'أضف مفتاح imgbb من تبويب الإعدادات أولًا' : e.message === 'imgbb' ? 'تعذّر رفع الصورة. تأكد من مفتاح imgbb' : 'تعذّر الحفظ. تأكد إن حسابك مضاف كمدير', 1); }
     $('sv').disabled = false;
@@ -553,6 +578,104 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     const { error } = await sb.from('banners').delete().eq('id', id);
     error ? toast('تعذّر الحذف', 1) : (banners = banners.filter(v => v.id !== id), drawBanners(), toast('تم الحذف'));
   };
+  // ----- sizes: every size of a product has its own price and stock -----
+  function vrow(v) {
+    v = v || {};
+    return '<div class="vr" data-id="' + esc(v.id || '') + '"><div class="g2k"><input class="vle" dir="ltr" placeholder="50 ml" value="' + esc(v.label_en) + '" aria-label="اسم الحجم English"><input class="vla" placeholder="50 مل" value="' + esc(v.label_ar) + '" aria-label="اسم الحجم عربي"></div>'
+      + '<div class="g2k" style="margin-top:8px"><input class="vp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="السعر" value="' + (v.price != null ? v.price : '') + '" aria-label="السعر"><input class="vo" type="number" min="0" step="0.01" inputmode="decimal" placeholder="قبل الخصم (اختياري)" value="' + (v.old_price != null ? v.old_price : '') + '" aria-label="السعر قبل الخصم"></div>'
+      + '<div class="g2k" style="margin-top:8px"><input class="vs" type="number" min="0" step="1" inputmode="numeric" placeholder="المخزون" value="' + (v.stock != null ? v.stock : '') + '" aria-label="المخزون"><button type="button" class="bt red vx">حذف الحجم</button></div></div>';
+  }
+  function renderVars(list) { $('fvs').innerHTML = list.slice().sort((a, b) => a.sort - b.sort).map(vrow).join(''); }
+  $('fvadd').onclick = () => $('fvs').insertAdjacentHTML('beforeend', vrow());
+  $('fvs').onclick = e => { const x = e.target.closest('.vx'); if (x) x.closest('.vr').remove(); };
+  function readVars() {
+    const rows = [], els = [...document.querySelectorAll('#fvs .vr')];
+    for (let i = 0; i < els.length; i++) {
+      const q = c => els[i].querySelector(c).value.trim();
+      const v = { id: els[i].dataset.id || null, label_en: q('.vle'), label_ar: q('.vla'), price: parseFloat(q('.vp')), old_price: q('.vo') === '' ? null : parseFloat(q('.vo')), stock: parseInt(q('.vs')), sort: i };
+      if (!v.label_en) return { error: 'اكتب اسم كل حجم (مثال 50 ml)' };
+      if (isNaN(v.price) || v.price < 0) return { error: 'اكتب سعر كل حجم' };
+      if (isNaN(v.stock) || v.stock < 0) return { error: 'اكتب مخزون كل حجم (0 أو أكتر)' };
+      if (v.old_price != null && !(v.old_price > v.price)) return { error: 'السعر قبل الخصم لازم يكون أكبر من سعر الحجم' };
+      rows.push(v);
+    }
+    return { rows };
+  }
+  // ----- articles, collections and ticker messages: add, edit, hide, delete -----
+  const KINDS = {
+    article: { one: 'مقال', fields: [['tag', 'التصنيف الصغير'], ['title', 'العنوان'], ['excerpt', 'الملخص (يظهر في الكارت)', 'long'], ['body', 'نص المقال (يظهر في صفحة التفاصيل)', 'long']], image: true, main: 'title', sub: 'tag' },
+    collection: { one: 'مجموعة', fields: [['tag', 'السطر الصغير'], ['name', 'الاسم']], image: true, link: true, main: 'name', sub: 'tag' },
+    ticker: { one: 'رسالة', fields: [['text', 'نص الرسالة']], main: 'text', sub: null }
+  };
+  let items = [], icur = null, ikind = '', ifile = null, iimg = '';
+  async function loadItems() {
+    const { data } = await sb.from('content_items').select('*').order('sort').order('created_at');
+    items = data || []; drawItems();
+  }
+  function drawItems() {
+    Object.keys(KINDS).forEach(k => {
+      const K = KINDS[k], L = items.filter(x => x.kind === k), d = x => x.data || {};
+      $('il_' + k).innerHTML = L.length ? L.map(x => '<div class="row crow" data-id="' + x.id + '"><div><div class="nm">' + esc(d(x)[K.main + '_ar'] || d(x)[K.main + '_en'] || '—') + '</div><div class="sub">' + (K.sub ? esc(d(x)[K.sub + '_ar'] || d(x)[K.sub + '_en'] || '') + ' · ' : '') + 'الترتيب ' + x.sort + '</div></div><div class="acts"><button class="st ' + (x.published ? 'on' : '') + '" data-a="ipub">' + (x.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="iedit">تعديل</button><button class="bt red" data-a="idel">حذف</button></div></div>').join('') : '<p class="empty" style="padding:22px 0">مفيش عناصر. القسم ده مش هيظهر في المتجر.</p>';
+    });
+  }
+  const setIpv = u => { const p = $('ipv'); if (!p) return; p.style.backgroundImage = u ? 'url("' + u + '")' : ''; p.textContent = u ? '' : 'صورة (اختيارية)'; $('irm').style.display = u ? '' : 'none'; };
+  function ilink(v) {
+    const t = $('ilt').value, box = $('ilv');
+    if (t === 'category') box.innerHTML = '<label for="ilvs">التصنيف</label><select id="ilvs">' + cats.map(c => '<option value="' + esc(c.slug) + '"' + (c.slug === v ? ' selected' : '') + '>' + esc(c.name_ar) + '</option>').join('') + '</select>';
+    else if (t === 'url') box.innerHTML = '<label for="ilvs">الرابط</label><input id="ilvs" type="url" dir="ltr" placeholder="https://" value="' + esc(v) + '">';
+    else box.innerHTML = '';
+  }
+  function iform(kind, x) {
+    icur = x; ikind = kind; ifile = null; const K = KINDS[kind], d = x ? x.data || {} : {};
+    iimg = d.image || '';
+    $('imt').textContent = (x ? 'تعديل ' : 'إضافة ') + K.one;
+    let h = K.image ? '<div class="pv" id="ipv" role="button" tabindex="0">صورة (اختيارية)</div><input type="file" id="ifi" accept="image/*" hidden><div class="f" id="irm" style="display:none"><button type="button" class="bt red" id="irmb">شيل الصورة</button></div>' : '';
+    K.fields.forEach(([k, l, t]) => {
+      h += '<div class="sg"><div class="sl">' + l + '</div>' + ['en', 'ar'].map(lang => (t === 'long' ? '<textarea rows="4"' : '<input') + ' id="if_' + k + '_' + lang + '"' + (lang === 'en' ? ' dir="ltr"' : '') + ' placeholder="' + (lang === 'en' ? 'English' : 'عربي') + '"' + (t === 'long' ? '>' + esc(d[k + '_' + lang]) + '</textarea>' : ' value="' + esc(d[k + '_' + lang]) + '">')).join('') + '</div>';
+    });
+    if (K.link) h += '<div class="f"><label for="ilt">الضغط على المجموعة يفتح</label><select id="ilt"><option value="shop">المتجر</option><option value="category">تصنيف معيّن</option><option value="url">رابط خارجي</option></select></div><div class="f" id="ilv"></div>';
+    $('imf').innerHTML = h;
+    if (K.link) { $('ilt').value = d.link_type || 'shop'; ilink(d.link_value || ''); $('ilt').onchange = () => ilink(''); }
+    if (K.image) {
+      setIpv(iimg);
+      $('ipv').onclick = () => $('ifi').click();
+      $('ifi').onchange = () => { ifile = $('ifi').files[0]; if (ifile) setIpv(URL.createObjectURL(ifile)); };
+      $('irmb').onclick = () => { iimg = ''; ifile = null; setIpv(''); };
+    }
+    $('ipb').value = x && !x.published ? '0' : '1'; $('iso').value = x ? x.sort : items.filter(v => v.kind === kind).length;
+    $('imd').classList.add('open');
+  }
+  document.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => iform(b.dataset.add, null); });
+  $('icl').onclick = $('imx').onclick = () => $('imd').classList.remove('open');
+  $('isv').onclick = async () => {
+    const K = KINDS[ikind], data = {};
+    K.fields.forEach(([k]) => { data[k + '_en'] = $('if_' + k + '_en').value.trim(); data[k + '_ar'] = $('if_' + k + '_ar').value.trim(); });
+    if (!data[K.main + '_en']) return toast('اكتب ' + K.fields.find(f => f[0] === K.main)[1] + ' بالإنجليزي', 1);
+    $('isv').disabled = true;
+    try {
+      if (K.image) { data.image = iimg; if (ifile) data.image = await upImg(await shrink(ifile, 1200)); }
+      if (K.link) { data.link_type = $('ilt').value; data.link_value = $('ilvs') ? $('ilvs').value.trim() : ''; if (data.link_type === 'url' && !/^https?:\/\//i.test(data.link_value)) throw new Error('badurl'); }
+      const body = { kind: ikind, data, published: $('ipb').value === '1', sort: parseInt($('iso').value) || 0 };
+      const { error } = icur ? await sb.from('content_items').update(body).eq('id', icur.id) : await sb.from('content_items').insert(body);
+      if (error) throw error;
+      $('imd').classList.remove('open'); toast('تم الحفظ'); loadItems();
+    } catch (e) { toast(e.message === 'nokey' ? 'أضف مفتاح imgbb من تبويب الإعدادات أولًا' : e.message === 'imgbb' ? 'تعذّر رفع الصورة. تأكد من مفتاح imgbb' : e.message === 'badurl' ? 'اكتب رابط يبدأ بـ https://' : 'تعذّر الحفظ', 1); }
+    $('isv').disabled = false;
+  };
+  Object.keys(KINDS).forEach(k => {
+    $('il_' + k).onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const id = b.closest('.row').dataset.id, x = items.find(v => v.id === id);
+      if (b.dataset.a === 'iedit') return iform(k, x);
+      if (b.dataset.a === 'ipub') {
+        const { error } = await sb.from('content_items').update({ published: !x.published }).eq('id', id);
+        return error ? toast('تعذّر التحديث', 1) : (x.published = !x.published, drawItems());
+      }
+      if (!confirm('حذف العنصر ده؟')) return;
+      const { error } = await sb.from('content_items').delete().eq('id', id);
+      error ? toast('تعذّر الحذف', 1) : (items = items.filter(v => v.id !== id), drawItems(), toast('تم الحذف'));
+    };
+  });
 })();
 </script>
 </body></html>
