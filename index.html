@@ -85,9 +85,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sales-label{font-size:12px;color:var(--mut);line-height:1.5}
 .sales-value{font-size:22px;font-weight:600;color:var(--gold2);margin-top:4px;overflow-wrap:anywhere}
 .sales-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sales-filters{grid-template-columns:minmax(0,1fr)}
+.sales-dates{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sales-filters>*{min-width:0}
+[hidden]{display:none!important}
 h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
 @media(min-width:700px){.sales-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.g2{grid-template-columns:1fr}}
+@media(max-width:420px){.sales-card{padding:10px}.sales-label{font-size:11px}.sales-value{font-size:18px}.sales-row{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .sm-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s}
 .sm-ov.on{opacity:1}
@@ -129,7 +134,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="wrap" id="mview" hidden>
     <div class="sh" style="margin-top:18px"><h3>إحصاءات المبيعات</h3><button class="btn ghost" id="srf">تحديث</button></div>
     <p class="sub" style="margin:0 0 14px;line-height:1.8">المبيعات المسلّمة تشمل الطلبات بحالة «اتسلّم»، والعملاء يُحسبون حسب رقم الهاتف الأساسي. صافي الربح غير معروض الآن لأنه يحتاج تكاليف الشراء والمصاريف.</p>
-    <div class="g2k" style="align-items:end"><div class="f"><label for="speriod">الفترة</label><select id="speriod"><option value="all" selected>كل الفترات</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option><option value="90">آخر 90 يومًا</option><option value="custom">فترة مخصصة</option></select></div><div class="g2k" id="sdates" hidden><div class="f"><label for="sfrom">من</label><input type="date" id="sfrom"></div><div class="f"><label for="sto">إلى</label><input type="date" id="sto"></div></div></div>
+    <div class="g2k sales-filters" style="align-items:end"><div class="f"><label for="speriod">الفترة</label><select id="speriod"><option value="all" selected>كل الفترات</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option><option value="90">آخر 90 يومًا</option><option value="custom">فترة مخصصة</option></select></div><div class="g2k sales-dates" id="sdates" hidden><div class="f"><label for="sfrom">من</label><input type="date" id="sfrom"></div><div class="f"><label for="sto">إلى</label><input type="date" id="sto"></div></div></div>
     <div class="sales-grid" id="smetrics"></div>
     <div class="cg" style="padding:14px;margin:14px 0"><div class="nm" style="color:var(--gold2);margin-bottom:8px">تفصيل الطلبات حسب الحالة</div><div id="sstatus"></div></div>
     <div class="cg" style="padding:14px;margin:14px 0"><div class="nm" style="color:var(--gold2);margin-bottom:8px">الأكثر مبيعًا من الطلبات المسلّمة</div><div id="stop"></div></div>
