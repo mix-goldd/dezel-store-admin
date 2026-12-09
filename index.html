@@ -166,7 +166,8 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     <div class="cg" style="padding:14px;margin:18px 0 14px">
       <div class="nm" style="color:var(--gold2);margin-bottom:4px">البنرات التلقائية</div>
       <p class="sub" style="margin-bottom:12px;line-height:1.8">المنتجات اللي ليها سعر قبل الخصم وعليها صورة بتظهر كبنر "عرض". والأكثر مبيعًا بيتحسب من الطلبات آخر 90 يوم، وكمان أي منتج علّمته "أكثر مبيعًا".</p>
-      <div class="g2k"><div class="f"><label for="bo">العروض</label><select id="bo"><option value="1">تلقائي</option><option value="0">إيقاف</option></select></div><div class="f"><label for="bb">الأكثر مبيعًا</label><select id="bb"><option value="1">تلقائي</option><option value="0">إيقاف</option></select></div></div>
+      <div class="g2k"><div class="f"><label for="bo">العروض</label><select id="bo"><option value="1">تلقائي</option><option value="0">إيقاف</option></select></div><div class="f"><label for="bb">بنرات الأكثر مبيعًا</label><select id="bb"><option value="1">تلقائي</option><option value="0">إيقاف</option></select></div></div>
+      <div class="f"><label for="bshop">قسم الأكثر مبيعًا أسفل البنرات</label><select id="bshop"><option value="1">عرض القسم</option><option value="0">إخفاء القسم</option></select><span class="sub" style="line-height:1.7">يتحكم هذا الخيار في قائمة المنتجات أسفل البنرات فقط، وليس في البنرات التلقائية.</span></div>
       <div class="g2k"><div class="f"><label for="bm">أقصى عدد بنرات تلقائية</label><input id="bm" type="number" min="0" max="12" inputmode="numeric"></div><div class="f"><label for="bi">التبديل كل (ثواني)</label><input id="bi" type="number" min="3" max="15" inputmode="numeric"></div></div>
       <button class="btn" id="bsv" style="width:100%">حفظ إعدادات البنرات</button>
     </div>
@@ -723,6 +724,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     banners = b.data || [];
     const m = {}; (c.data || []).forEach(r => { m[r.key] = r.en; });
     $('bo').value = m['bn.offers'] === '0' ? '0' : '1'; $('bb').value = m['bn.best'] === '0' ? '0' : '1';
+    $('bshop').value = m['bn.shop'] === '0' ? '0' : '1';
     $('bm').value = m['bn.max'] || '6'; $('bi').value = m['bn.interval'] || '5';
     drawBanners();
   }
@@ -730,7 +732,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     $('blist').innerHTML = banners.length ? banners.map(b => '<div class="row" data-id="' + b.id + '"><div class="th" style="background-image:url(\'' + esc(b.image_url) + '\')"></div><div><div class="nm">' + esc(b.title_ar || b.title_en || 'بدون عنوان') + '</div><div class="sub">' + LT[b.link_type] + ' · الترتيب ' + b.sort + '</div></div><div class="acts"><button class="st ' + (b.published ? 'on' : '') + '" data-a="bpub">' + (b.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="bedit">تعديل</button><button class="bt red" data-a="bdel">حذف</button></div></div>').join('') : '<p class="empty">لا توجد بنرات. اضغط "إضافة بنر". بنرات العروض والأكثر مبيعًا بتتضاف تلقائي من المنتجات.</p>';
   }
   $('bsv').onclick = async () => {
-    const list = [['bn.offers', $('bo').value], ['bn.best', $('bb').value], ['bn.max', String(Math.max(0, Math.min(12, parseInt($('bm').value) || 0)))], ['bn.interval', String(Math.max(3, Math.min(15, parseInt($('bi').value) || 5)))]].map(([key, en]) => ({ key, en, ar: '' }));
+    const list = [['bn.offers', $('bo').value], ['bn.best', $('bb').value], ['bn.shop', $('bshop').value], ['bn.max', String(Math.max(0, Math.min(12, parseInt($('bm').value) || 0)))], ['bn.interval', String(Math.max(3, Math.min(15, parseInt($('bi').value) || 5)))]].map(([key, en]) => ({ key, en, ar: '' }));
     const { error } = await sb.from('site_content').upsert(list);
     error ? toast('تعذّر الحفظ', 1) : toast('تم حفظ إعدادات البنرات');
   };
