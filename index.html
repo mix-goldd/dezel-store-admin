@@ -211,6 +211,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
 <div class="modal" id="om"><div class="sheet">
   <div class="sh"><h3 id="omt">طلب</h3><button class="bt" id="ox">إغلاق</button></div>
   <div id="obody"></div>
+  <div class="actbar"><button type="button" class="bt red" id="odel" style="width:100%;min-height:44px">حذف الطلب نهائيًا</button></div>
 </div></div>
 <div class="modal" id="cm"><div class="sheet">
   <div class="sh"><h3 id="cmt">تصنيف جديد</h3><button class="bt" id="cx">إغلاق</button></div>
@@ -606,6 +607,22 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     const { error } = await sb.from('orders').update({ status: b.dataset.s }).eq('id', ocur.id);
     if (error) return toast('تعذّر تحديث الحالة', 1);
     ocur.status = b.dataset.s; oform(ocur); drawOrders(); toast('تم تحديث الحالة');
+  };
+  $('odel').onclick = async () => {
+    const target = ocur; if (!target) return;
+    const id = target.id, code = orderCode(target);
+    if (!confirm('حذف الطلب #' + code + ' نهائيًا؟ سيتم حذف عناصره أيضًا، ولا يمكن التراجع عن هذا الإجراء.')) return;
+    const button = $('odel'); button.disabled = true;
+    try {
+      const { error } = await sb.from('orders').delete().eq('id', id);
+      if (error) throw error;
+      orders = orders.filter(o => o.id !== id); salesOrders = salesOrders.filter(o => o.id !== id);
+      const n = orders.filter(o => o.status === 'new').length; $('onew').textContent = n ? ' (' + n + ')' : '';
+      $('om').classList.remove('open'); ocur = null;
+      drawOrders(); drawSales(); toast('تم حذف الطلب #' + code);
+    } catch (e) {
+      console.error('Order deletion failed:', e); toast('تعذّر حذف الطلب. جرّب مرة أخرى.', 1);
+    } finally { button.disabled = false; }
   };
   $('ox').onclick = () => $('om').classList.remove('open');
   $('ofs').onchange = drawOrders; $('orf').onclick = loadOrders;
