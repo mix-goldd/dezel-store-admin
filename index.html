@@ -84,6 +84,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sheet{background:var(--bg);max-width:640px;margin:0 auto;min-height:100%;padding:20px;border-inline:1px solid var(--line)}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pv{width:100%;height:200px;border-radius:10px;border:1px dashed var(--line);background:#111 center/contain no-repeat;display:grid;place-items:center;color:var(--mut);cursor:pointer;margin-bottom:14px}
+#bpv{height:auto;aspect-ratio:3/2;background-size:cover}
 .toast{position:fixed;bottom:24px;inset-inline:20px;max-width:420px;margin:auto;background:var(--gold2);color:#0b0b0b;padding:12px 16px;border-radius:10px;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s;pointer-events:none;z-index:50;text-align:center}
 .toast.show{opacity:1;transform:none}
 .toast.err{background:var(--red);color:#fff}
@@ -230,6 +231,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
 <div class="modal" id="bmd"><div class="sheet">
   <div class="sh"><h3 id="bmt">بنر جديد</h3><button class="bt" id="bx">إغلاق</button></div>
   <div class="pv" id="bpv" role="button" tabindex="0">اختر صورة البنر</div><input type="file" id="bfi" accept="image/*" hidden>
+  <p class="sub" style="margin:-4px 0 12px;line-height:1.7">النسبة المناسبة لصورة البنر: 3:2 (العرض إلى الارتفاع).</p>
   <div class="g2k"><div class="f"><label for="bte">العنوان (English)</label><input id="bte" dir="ltr"></div><div class="f"><label for="bta">العنوان (عربي)</label><input id="bta"></div></div>
   <div class="g2k"><div class="f"><label for="bse">النص (English)</label><input id="bse" dir="ltr"></div><div class="f"><label for="bsa">النص (عربي)</label><input id="bsa"></div></div>
   <div class="g2k"><div class="f"><label for="bbe">نص الزر (English)</label><input id="bbe" dir="ltr"></div><div class="f"><label for="bba">نص الزر (عربي)</label><input id="bba"></div></div>
@@ -715,7 +717,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     const { error } = await sb.from('site_content').upsert(list);
     error ? toast('تعذّر الحفظ', 1) : toast('تم حفظ إعدادات البنرات');
   };
-  const setBpv = u => { $('bpv').style.backgroundImage = u ? 'url("' + u + '")' : ''; $('bpv').textContent = u ? '' : 'اختر صورة البنر (الأفضل طولية 4:5)'; };
+  const setBpv = u => { $('bpv').style.backgroundImage = u ? 'url("' + u + '")' : ''; $('bpv').textContent = u ? '' : 'اختر صورة البنر (النسبة 3:2)'; };
   function blink(v) {
     const t = $('blt').value, box = $('blv');
     if (t === 'product') box.innerHTML = '<label for="blvs">المنتج</label><select id="blvs">' + rows.map(r => '<option value="' + r.id + '"' + (r.id === v ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('') + '</select>';
