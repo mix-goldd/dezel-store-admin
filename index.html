@@ -202,7 +202,6 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div id="fvs"></div>
   <button type="button" class="btn ghost" id="fvadd" style="width:100%;margin-bottom:14px">+ إضافة حجم</button>
   <div class="f"><label for="fn">اسم المنتج</label><input id="fn"></div>
-  <div class="g2"><div class="f"><label for="fte">النوع (English)</label><input id="fte" placeholder="Eau de Parfum · 100ml"></div><div class="f"><label for="fta">النوع (عربي)</label><input id="fta" placeholder="أو دو بارفان · 100 مل"></div></div>
   <div class="g2"><div class="f"><label for="fde">الوصف (English)</label><textarea id="fde" rows="4"></textarea></div><div class="f"><label for="fda">الوصف (عربي)</label><textarea id="fda" rows="4"></textarea></div></div>
   <h3>التفاصيل</h3><div id="sp"></div><div id="notepyramid"></div>
   <div class="g2k"><div class="f"><label for="fs">الترتيب (الأصغر أولًا)</label><input id="fs" type="number" value="0"></div><div class="f"><label for="fpub">الحالة</label><select id="fpub"><option value="1">ظاهر في المتجر</option><option value="0">مخفي</option></select></div></div>
@@ -391,7 +390,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     noteDraft = loadPyramid(r); lastCat = r ? r.cat : (cats[0] ? cats[0].slug : '');
     $('mt').textContent = r ? 'تعديل المنتج' : 'منتج جديد';
     $('fcat').value = r ? r.cat : (cats[0] ? cats[0].slug : ''); $('fn').value = r ? r.name : ''; $('fp').value = r ? r.price : '';
-    $('fte').value = r ? r.type_en : ''; $('fta').value = r ? r.type_ar : ''; $('fde').value = r ? r.desc_en : ''; $('fda').value = r ? r.desc_ar : '';
+    $('fde').value = r ? r.desc_en : ''; $('fda').value = r ? r.desc_ar : '';
     $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : ''; $('fop').value = r && r.old_price != null ? r.old_price : ''; $('ffe').value = r && r.featured ? '1' : '0'; renderVars(r ? (r.product_variants || []) : []);
     specs($('fcat').value, r ? r.specs || [] : [], noteDraft); showPv(r && r.image_url);
     $('md').classList.add('open');
@@ -428,7 +427,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
       noteDraft = readPyramid();
       const noteCategory = isNotes($('fcat').value);
       const savedSpecs = noteCategory ? NOTE_LAYERS.map(({ key }) => ({ en: noteDraft[key].map(n => n.en).filter(Boolean).join(', '), ar: noteDraft[key].map(n => n.ar).filter(Boolean).join(', ') })) : [0, 1, 2].map(i => ({ en: $('s' + i + 'e') ? $('s' + i + 'e').value.trim() : '', ar: $('s' + i + 'a') ? $('s' + i + 'a').value.trim() : '' }));
-      const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, type_en: $('fte').value.trim(), type_ar: $('fta').value.trim(), desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: savedSpecs, note_pyramid: noteDraft, image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
+      const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: savedSpecs, note_pyramid: noteDraft, image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
       const res = cur ? await sb.from('products').update(body).eq('id', cur.id) : await sb.from('products').insert(body).select('id').single();
       if (res.error) throw res.error;
       const pid = cur ? cur.id : res.data.id;
