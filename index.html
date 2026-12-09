@@ -70,6 +70,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sg input+input{margin-top:8px}
 .vr{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--card)}
 .vr input{width:100%;background:var(--bg);border:1px solid var(--line);padding:0 10px;border-radius:8px;min-height:44px}
+.note-group{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--card)}
+.note-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;color:var(--gold2);font-weight:600}
+.note-list{display:grid;gap:8px}
+.note-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center}
+.note-row input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:8px;min-height:44px}
+.note-row input:focus{border-color:var(--gold);outline:none}
+.note-add{min-height:36px;padding:0 10px;font-size:12px}
+.note-remove{min-height:36px;padding:0 10px;color:var(--red);border-color:rgba(208,106,95,.5)}
 @media(min-width:561px){.tools{grid-template-columns:1fr 200px auto}.tools input{grid-column:auto}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:20;overflow-y:auto}
 .modal.open{display:block}
@@ -92,7 +100,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
 @media(min-width:700px){.sales-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.g2{grid-template-columns:1fr}}
-@media(max-width:420px){.sales-grid{grid-template-columns:1fr;gap:8px}.sales-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px}.sales-label{font-size:12px;flex:1;min-width:0}.sales-value{font-size:18px;margin-top:0;white-space:nowrap}.sales-row{gap:8px}}
+@media(max-width:420px){.sales-grid{grid-template-columns:1fr;gap:8px}.sales-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px}.sales-label{font-size:12px;flex:1;min-width:0}.sales-value{font-size:18px;margin-top:0;white-space:nowrap}.sales-row{gap:8px}.note-row{grid-template-columns:1fr 1fr}.note-row .note-remove{grid-column:1/-1;width:100%}.note-head{align-items:flex-start;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .sm-ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .2s}
 .sm-ov.on{opacity:1}
@@ -196,7 +204,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <div class="f"><label for="fn">اسم المنتج</label><input id="fn"></div>
   <div class="g2"><div class="f"><label for="fte">النوع (English)</label><input id="fte" placeholder="Eau de Parfum · 100ml"></div><div class="f"><label for="fta">النوع (عربي)</label><input id="fta" placeholder="أو دو بارفان · 100 مل"></div></div>
   <div class="g2"><div class="f"><label for="fde">الوصف (English)</label><textarea id="fde" rows="4"></textarea></div><div class="f"><label for="fda">الوصف (عربي)</label><textarea id="fda" rows="4"></textarea></div></div>
-  <h3>التفاصيل</h3><div id="sp"></div>
+  <h3>التفاصيل</h3><div id="sp"></div><div id="np"></div>
   <div class="g2k"><div class="f"><label for="fs">الترتيب (الأصغر أولًا)</label><input id="fs" type="number" value="0"></div><div class="f"><label for="fpub">الحالة</label><select id="fpub"><option value="1">ظاهر في المتجر</option><option value="0">مخفي</option></select></div></div>
   <div class="actbar"><button class="btn" id="sv">حفظ</button><button class="btn ghost" id="cl">إلغاء</button></div>
 </div></div>
@@ -324,21 +332,76 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     }
   };
 
-  function specs(cat, v) {
-    const cc = cats.find(x => x.slug === cat), L = cc && cc.spec_type === 'notes' ? LB.fragrance : LB.other;
+  const NOTE_LAYERS = [{ key: 'top', label: 'النوتات العليا' }, { key: 'heart', label: 'نوتات القلب' }, { key: 'base', label: 'نوتات القاعدة' }];
+  const emptyPyramid = () => ({ top: [], heart: [], base: [] });
+  const blankPyramid = () => ({ top: [{ en: '', ar: '' }], heart: [{ en: '', ar: '' }], base: [{ en: '', ar: '' }] });
+  let noteDraft = emptyPyramid(), lastCat = '';
+  const isNotes = cat => { const c = cats.find(x => x.slug === cat); return !!(c && c.spec_type === 'notes'); };
+  const splitLegacyNotes = value => String(value || '').split(/[,،;；؛]+/).map(x => x.trim()).filter(Boolean);
+  function loadPyramid(r) {
+    if (!r) return blankPyramid();
+    const saved = r.note_pyramid && typeof r.note_pyramid === 'object' ? r.note_pyramid : {};
+    const normalized = {};
+    NOTE_LAYERS.forEach(({ key }) => { normalized[key] = Array.isArray(saved[key]) ? saved[key].filter(n => n && typeof n === 'object').map(n => ({ en: String(n.en || ''), ar: String(n.ar || '') })) : []; });
+    if (NOTE_LAYERS.some(({ key }) => normalized[key].some(n => n.en.trim() || n.ar.trim()))) return normalized;
+    if (!isNotes(r.cat)) return blankPyramid();
+    const legacy = r.specs || [];
+    NOTE_LAYERS.forEach(({ key }, i) => {
+      const entry = legacy[i] || {}, en = splitLegacyNotes(entry.en), ar = splitLegacyNotes(entry.ar), count = Math.max(en.length, ar.length);
+      normalized[key] = Array.from({ length: count }, (_, n) => ({ en: en[n] || '', ar: ar[n] || '' }));
+    });
+    return NOTE_LAYERS.some(({ key }) => normalized[key].length) ? normalized : blankPyramid();
+  }
+  function readPyramid() {
+    const out = emptyPyramid();
+    NOTE_LAYERS.forEach(({ key }) => {
+      const list = $('np').querySelector('[data-note-list="' + key + '"]');
+      if (list) list.querySelectorAll('.note-row').forEach(row => {
+        const en = row.querySelector('[data-note-en]').value.trim(), ar = row.querySelector('[data-note-ar]').value.trim();
+        if (en || ar) out[key].push({ en, ar });
+      });
+    });
+    return out;
+  }
+  function noteRowHtml(key, note) {
+    return '<div class="note-row"><input data-note-en dir="ltr" placeholder="English" aria-label="اسم النوتة بالإنجليزية" value="' + esc(note.en) + '"><input data-note-ar placeholder="عربي" aria-label="اسم النوتة بالعربية" value="' + esc(note.ar) + '"><button type="button" class="bt note-remove" data-remove-note="' + key + '">حذف</button></div>';
+  }
+  function renderPyramid(pyramid) {
+    $('np').innerHTML = NOTE_LAYERS.map(({ key, label }) => {
+      const notes = Array.isArray(pyramid[key]) ? pyramid[key] : [];
+      return '<section class="note-group"><div class="note-head"><span>' + label + '</span><button type="button" class="btn ghost note-add" data-add-note="' + key + '">+ إضافة نوتة</button></div><div class="note-list" data-note-list="' + key + '">' + notes.map(n => noteRowHtml(key, n)).join('') + '</div></section>';
+    }).join('');
+  }
+  function specs(cat, v, pyramid) {
+    const notes = isNotes(cat), L = notes ? LB.fragrance : LB.other;
+    $('sp').hidden = notes; $('np').hidden = !notes;
+    renderPyramid(pyramid || noteDraft);
+    if (notes) return;
     $('sp').innerHTML = L.map((l, i) => '<div class="sg"><div class="sl">' + l + '</div><div class="g2k"><input id="s' + i + 'e" placeholder="English" aria-label="' + l + ' English" value="' + esc((v[i] || {}).en) + '"><input id="s' + i + 'a" placeholder="عربي" aria-label="' + l + ' عربي" value="' + esc((v[i] || {}).ar) + '"></div></div>').join('');
   }
+  $('np').onclick = e => {
+    const add = e.target.closest('[data-add-note]'), remove = e.target.closest('[data-remove-note]');
+    if (add) { const key = add.dataset.addNote, list = $('np').querySelector('[data-note-list="' + key + '"]'); list.insertAdjacentHTML('beforeend', noteRowHtml(key, { en: '', ar: '' })); noteDraft = readPyramid(); }
+    if (remove) { remove.closest('.note-row').remove(); noteDraft = readPyramid(); }
+  };
+  $('np').oninput = () => { noteDraft = readPyramid(); };
   const showPv = u => { $('pv').style.backgroundImage = u ? 'url("' + u + '")' : ''; $('pv').textContent = u ? '' : 'اختر صورة المنتج'; };
   function form(r) {
     cur = r; file = null; $('fi').value = '';
+    noteDraft = loadPyramid(r); lastCat = r ? r.cat : (cats[0] ? cats[0].slug : '');
     $('mt').textContent = r ? 'تعديل المنتج' : 'منتج جديد';
     $('fcat').value = r ? r.cat : (cats[0] ? cats[0].slug : ''); $('fn').value = r ? r.name : ''; $('fp').value = r ? r.price : '';
     $('fte').value = r ? r.type_en : ''; $('fta').value = r ? r.type_ar : ''; $('fde').value = r ? r.desc_en : ''; $('fda').value = r ? r.desc_ar : '';
     $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : ''; $('fop').value = r && r.old_price != null ? r.old_price : ''; $('ffe').value = r && r.featured ? '1' : '0'; renderVars(r ? (r.product_variants || []) : []);
-    specs($('fcat').value, r ? r.specs || [] : []); showPv(r && r.image_url);
+    specs($('fcat').value, r ? r.specs || [] : [], noteDraft); showPv(r && r.image_url);
     $('md').classList.add('open');
   }
-  $('fcat').onchange = () => specs($('fcat').value, [0, 1, 2].map(i => ({ en: $('s' + i + 'e').value, ar: $('s' + i + 'a').value })));
+  $('fcat').onchange = () => {
+    const oldNotes = isNotes(lastCat);
+    if (oldNotes) noteDraft = readPyramid();
+    const values = oldNotes ? (cur && cur.specs || []) : [0, 1, 2].map(i => ({ en: $('s' + i + 'e') ? $('s' + i + 'e').value : '', ar: $('s' + i + 'a') ? $('s' + i + 'a').value : '' }));
+    lastCat = $('fcat').value; specs(lastCat, values, noteDraft);
+  };
   $('pv').onclick = () => $('fi').click();
   $('pv').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') $('fi').click(); };
   $('fi').onchange = () => { file = $('fi').files[0]; if (file) showPv(URL.createObjectURL(file)); };
@@ -362,7 +425,10 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     try {
       let url = cur && cur.image_url || null;
       if (file) url = await upImg(await shrink(file));
-      const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, type_en: $('fte').value.trim(), type_ar: $('fta').value.trim(), desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: [0, 1, 2].map(i => ({ en: $('s' + i + 'e').value.trim(), ar: $('s' + i + 'a').value.trim() })), image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
+      noteDraft = readPyramid();
+      const noteCategory = isNotes($('fcat').value);
+      const savedSpecs = noteCategory ? NOTE_LAYERS.map(({ key }) => ({ en: noteDraft[key].map(n => n.en).filter(Boolean).join(', '), ar: noteDraft[key].map(n => n.ar).filter(Boolean).join(', ') })) : [0, 1, 2].map(i => ({ en: $('s' + i + 'e') ? $('s' + i + 'e').value.trim() : '', ar: $('s' + i + 'a') ? $('s' + i + 'a').value.trim() : '' }));
+      const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, type_en: $('fte').value.trim(), type_ar: $('fta').value.trim(), desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: savedSpecs, note_pyramid: noteDraft, image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
       const res = cur ? await sb.from('products').update(body).eq('id', cur.id) : await sb.from('products').insert(body).select('id').single();
       if (res.error) throw res.error;
       const pid = cur ? cur.id : res.data.id;

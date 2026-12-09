@@ -24,11 +24,14 @@ create table if not exists public.products (
   desc_en text not null default '',
   desc_ar text not null default '',
   specs jsonb not null default '[]',
+  note_pyramid jsonb not null default '{"top":[],"heart":[],"base":[]}'::jsonb,
   image_url text,
   published boolean not null default true,
   sort int not null default 0,
   created_at timestamptz not null default now()
 );
+
+alter table public.products add column if not exists note_pyramid jsonb not null default '{"top":[],"heart":[],"base":[]}'::jsonb;
 
 insert into public.categories (slug, name_en, name_ar, spec_type, sort) values
   ('fragrance', 'Fragrance', 'عطور', 'notes', 0),
