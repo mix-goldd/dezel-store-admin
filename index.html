@@ -203,7 +203,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   <p class="sub" style="margin-bottom:10px;line-height:1.8">لو المنتج بأكتر من حجم (50 مل، 100 مل...) أضف كل حجم بسعره ومخزونه. وقتها السعر والمخزون اللي فوق بيتحسبوا تلقائي من الأحجام.</p>
   <div id="fvs"></div>
   <button type="button" class="btn ghost" id="fvadd" style="width:100%;margin-bottom:14px">+ إضافة حجم</button>
-  <div class="f"><label for="fn">اسم المنتج</label><input id="fn"></div>
+  <div class="g2"><div class="f"><label for="fna">اسم المنتج (عربي)</label><input id="fna" dir="rtl" placeholder="اكتب الاسم بالعربي" autocomplete="off"></div><div class="f"><label for="fne">اسم المنتج (English)</label><input id="fne" dir="ltr" placeholder="Enter product name in English" autocomplete="off"></div></div>
   <div class="g2"><div class="f"><label for="fde">الوصف (English)</label><textarea id="fde" rows="4"></textarea></div><div class="f"><label for="fda">الوصف (عربي)</label><textarea id="fda" rows="4"></textarea></div></div>
   <h3>التفاصيل</h3><div id="sp"></div><div id="notepyramid"></div>
   <div class="g2k"><div class="f"><label for="fs">الترتيب (الأصغر أولًا)</label><input id="fs" type="number" value="0"></div><div class="f"><label for="fpub">الحالة</label><select id="fpub"><option value="1">ظاهر في المتجر</option><option value="0">مخفي</option></select></div></div>
@@ -259,6 +259,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   const DOMAIN = '@dezel.example.com';
   const LB = { fragrance: ['النوتات العليا', 'نوتات القلب', 'نوتات القاعدة'], other: ['الخامة', 'المقاس', 'الضمان'] };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const productLabel = r => [r && r.name_ar, r && (r.name_en || r.name)].filter(Boolean).join(' · ');
   const toast = (m, err) => { const t = $('ts'); t.textContent = m; t.className = 'toast show' + (err ? ' err' : ''); clearTimeout(t._h); t._h = setTimeout(() => { t.className = 'toast'; }, 3000); };
   if (!C.url || !C.key) { document.body.innerHTML = '<p class="empty">افتح ملف config.js وضع عنوان Supabase والمفتاح أولًا.</p>'; return; }
   const sb = supabase.createClient(C.url, C.key);
@@ -284,8 +285,8 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   }
   function draw() {
     const q = $('q').value.trim().toLowerCase(), fc = $('fc').value;
-    const L = rows.filter(r => (!fc || r.cat === fc) && (!q || (r.name + ' ' + r.type_en + ' ' + r.type_ar).toLowerCase().includes(q)));
-    $('list').innerHTML = L.length ? L.map(r => '<div class="row" data-id="' + r.id + '"><div class="th"' + (r.image_url ? ' style="background-image:url(\'' + esc(r.image_url) + '\')"' : '') + '>' + (r.image_url ? '' : 'بدون صورة') + '</div><div><div class="nm">' + esc(r.name) + '</div><div class="sub"><span class="badge">' + esc(CATS[r.cat] || r.cat) + '</span>' + ((r.product_variants || []).length > 1 ? 'من ' : '') + '$' + Number(r.price) + '</div><div style="margin-top:6px"><button class="chip' + (r.stock > 0 ? '' : ' out') + '" data-a="stock">' + (r.stock > 0 ? 'المخزون: ' + r.stock : 'نفد المخزون') + ' ✎</button></div></div><div class="acts"><button class="st ' + (r.published ? 'on' : '') + '" data-a="pub">' + (r.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="edit">تعديل</button><button class="bt red" data-a="del">حذف</button></div></div>').join('') : '<p class="empty">لا توجد منتجات. اضغط "إضافة منتج" لتبدأ.</p>';
+    const L = rows.filter(r => (!fc || r.cat === fc) && (!q || [r.name, r.name_en, r.name_ar, r.type_en, r.type_ar].join(' ').toLowerCase().includes(q)));
+    $('list').innerHTML = L.length ? L.map(r => '<div class="row" data-id="' + r.id + '"><div class="th"' + (r.image_url ? ' style="background-image:url(\'' + esc(r.image_url) + '\')"' : '') + '>' + (r.image_url ? '' : 'بدون صورة') + '</div><div><div class="nm" dir="auto">' + esc(productLabel(r)) + '</div><div class="sub"><span class="badge">' + esc(CATS[r.cat] || r.cat) + '</span>' + ((r.product_variants || []).length > 1 ? 'من ' : '') + '$' + Number(r.price) + '</div><div style="margin-top:6px"><button class="chip' + (r.stock > 0 ? '' : ' out') + '" data-a="stock">' + (r.stock > 0 ? 'المخزون: ' + r.stock : 'نفد المخزون') + ' ✎</button></div></div><div class="acts"><button class="st ' + (r.published ? 'on' : '') + '" data-a="pub">' + (r.published ? 'ظاهر' : 'مخفي') + '</button><button class="bt" data-a="edit">تعديل</button><button class="bt red" data-a="del">حذف</button></div></div>').join('') : '<p class="empty">لا توجد منتجات. اضغط "إضافة منتج" لتبدأ.</p>';
   }
   $('q').oninput = draw; $('fc').onchange = draw;
   // نافذة تصميم لكتابة المخزون بدل نافذة المتصفح
@@ -323,13 +324,13 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     if (b.dataset.a === 'edit') form(r);
     else if (b.dataset.a === 'stock') {
       if ((r.product_variants || []).length) return form(r);
-      const n = await stockModal(r.name, r.stock); if (n === null) return;
+      const n = await stockModal(productLabel(r), r.stock); if (n === null) return;
       const { error } = await sb.from('products').update({ stock: n }).eq('id', id);
       error ? toast('تعذّر التحديث', 1) : (r.stock = n, draw(), toast('تم تحديث المخزون'));
     } else if (b.dataset.a === 'pub') {
       const { error } = await sb.from('products').update({ published: !r.published }).eq('id', id);
       error ? toast('تعذّر التحديث', 1) : (r.published = !r.published, draw());
-    } else if (confirm('حذف "' + r.name + '" نهائيًا؟')) {
+    } else if (confirm('حذف "' + productLabel(r) + '" نهائيًا؟')) {
       const { error } = await sb.from('products').delete().eq('id', id);
       error ? toast('تعذّر الحذف', 1) : (rows = rows.filter(x => x.id !== id), draw(), toast('تم الحذف'));
     }
@@ -393,7 +394,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     cur = r; file = null; $('fi').value = '';
     noteDraft = loadPyramid(r); lastCat = r ? r.cat : (cats[0] ? cats[0].slug : '');
     $('mt').textContent = r ? 'تعديل المنتج' : 'منتج جديد';
-    $('fcat').value = r ? r.cat : (cats[0] ? cats[0].slug : ''); $('fn').value = r ? r.name : ''; $('fp').value = r ? r.price : '';
+    $('fcat').value = r ? r.cat : (cats[0] ? cats[0].slug : ''); $('fna').value = r ? (r.name_ar || '') : ''; $('fne').value = r ? (r.name_en || r.name || '') : ''; $('fp').value = r ? r.price : '';
     $('fde').value = r ? r.desc_en : ''; $('fda').value = r ? r.desc_ar : '';
     $('fs').value = r ? r.sort : rows.length; $('fpub').value = r && !r.published ? '0' : '1'; $('fk').value = r ? r.stock : ''; $('fop').value = r && r.old_price != null ? r.old_price : ''; $('ffe').value = r && r.featured ? '1' : '0'; renderVars(r ? (r.product_variants || []) : []);
     specs($('fcat').value, r ? r.specs || [] : [], noteDraft); showPv(r && r.image_url);
@@ -430,10 +431,12 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     im.src = src;
   });
   $('sv').onclick = async () => {
-    const name = $('fn').value.trim(), vr = readVars();
+    const nameAr = $('fna').value.trim(), nameEn = $('fne').value.trim(), vr = readVars();
     if (vr.error) return toast(vr.error, 1);
     const V = vr.rows, price = V.length ? Math.min(...V.map(v => v.price)) : parseFloat($('fp').value), stock = V.length ? V.reduce((a, v) => a + v.stock, 0) : parseInt($('fk').value), oldp = V.length ? NaN : parseFloat($('fop').value);
-    if (!name || isNaN(price)) return toast('اكتب اسم المنتج وسعره', 1);
+    if (!nameAr) return toast('اكتب اسم المنتج بالعربي', 1);
+    if (!nameEn) return toast('اكتب اسم المنتج بالإنجليزي', 1);
+    if (isNaN(price)) return toast('اكتب سعر المنتج', 1);
     if (isNaN(stock) || stock < 0) return toast('اكتب المخزون (0 أو أكتر)', 1);
     if (!isNaN(oldp) && oldp <= price) return toast('السعر قبل الخصم لازم يكون أكبر من السعر الحالي', 1);
     $('sv').disabled = true;
@@ -443,7 +446,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
       noteDraft = readPyramid();
       const noteCategory = isNotes($('fcat').value);
       const savedSpecs = noteCategory ? NOTE_LAYERS.map(({ key }) => ({ en: noteDraft[key].map(n => n.en).filter(Boolean).join(', '), ar: noteDraft[key].map(n => n.ar).filter(Boolean).join(', ') })) : [0, 1, 2].map(i => ({ en: $('s' + i + 'e') ? $('s' + i + 'e').value.trim() : '', ar: $('s' + i + 'a') ? $('s' + i + 'a').value.trim() : '' }));
-      const body = { cat: $('fcat').value, name, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: savedSpecs, note_pyramid: noteDraft, image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
+      const body = { cat: $('fcat').value, name: nameEn, name_en: nameEn, name_ar: nameAr, price, old_price: isNaN(oldp) ? null : oldp, featured: $('ffe').value === '1', stock, desc_en: $('fde').value.trim(), desc_ar: $('fda').value.trim(), specs: savedSpecs, note_pyramid: noteDraft, image_url: url, published: $('fpub').value === '1', sort: parseInt($('fs').value) || 0 };
       const res = cur ? await sb.from('products').update(body).eq('id', cur.id) : await sb.from('products').insert(body).select('id').single();
       if (res.error) throw res.error;
       const pid = cur ? cur.id : res.data.id;
@@ -752,7 +755,7 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   const setBpv = u => { $('bpv').style.backgroundImage = u ? 'url("' + u + '")' : ''; $('bpv').textContent = u ? '' : 'اختر صورة البنر (النسبة 3:2)'; };
   function blink(v) {
     const t = $('blt').value, box = $('blv');
-    if (t === 'product') box.innerHTML = '<label for="blvs">المنتج</label><select id="blvs">' + rows.map(r => '<option value="' + r.id + '"' + (r.id === v ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('') + '</select>';
+    if (t === 'product') box.innerHTML = '<label for="blvs">المنتج</label><select id="blvs">' + rows.map(r => '<option value="' + r.id + '"' + (r.id === v ? ' selected' : '') + '>' + esc(productLabel(r)) + '</option>').join('') + '</select>';
     else if (t === 'url') box.innerHTML = '<label for="blvs">الرابط</label><input id="blvs" type="url" dir="ltr" placeholder="https://" value="' + esc(v) + '">';
     else box.innerHTML = '';
   }

@@ -18,6 +18,8 @@ create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   cat text not null,
   name text not null,
+  name_en text not null default '',
+  name_ar text not null default '',
   type_en text not null default '',
   type_ar text not null default '',
   price numeric not null default 0,
@@ -32,6 +34,9 @@ create table if not exists public.products (
 );
 
 alter table public.products add column if not exists note_pyramid jsonb not null default '{"top":[],"heart":[],"base":[]}'::jsonb;
+alter table public.products add column if not exists name_en text not null default '';
+alter table public.products add column if not exists name_ar text not null default '';
+update public.products set name_en = name where name_en = '' and name is not null;
 
 insert into public.categories (slug, name_en, name_ar, spec_type, sort) values
   ('fragrance', 'Fragrance', 'عطور', 'notes', 0),
