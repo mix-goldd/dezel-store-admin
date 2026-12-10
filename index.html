@@ -412,10 +412,22 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   $('cl').onclick = $('x').onclick = () => $('md').classList.remove('open');
 
   // photos are resized before upload so the store stays fast
-  const shrink = (f, max = 1200) => new Promise(res => {
+  const shrink = (f, max = 1200) => new Promise((res, rej) => {
     const im = new Image();
-    im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(res, 'image/jpeg', .85); };
-    im.src = URL.createObjectURL(f);
+    const src = URL.createObjectURL(f);
+    im.onload = () => {
+      URL.revokeObjectURL(src);
+      const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(im, 0, 0, c.width, c.height);
+      const pixels = ctx.getImageData(0, 0, c.width, c.height).data;
+      let transparent = false;
+      for (let i = 3; i < pixels.length; i += 4) { if (pixels[i] < 255) { transparent = true; break; } }
+      c.toBlob(blob => blob ? res(blob) : rej(new Error('image')), transparent ? 'image/png' : 'image/jpeg', transparent ? undefined : .85);
+    };
+    im.onerror = () => { URL.revokeObjectURL(src); rej(new Error('image')); };
+    im.src = src;
   });
   $('sv').onclick = async () => {
     const name = $('fn').value.trim(), vr = readVars();
@@ -516,7 +528,8 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
   };
   async function upImg(blob) {
     if (!IMGBB) throw new Error('nokey');
-    const fd = new FormData(); fd.append('image', blob, 'product.jpg');
+    const ext = blob.type === 'image/png' ? 'png' : 'jpg';
+    const fd = new FormData(); fd.append('image', blob, 'product.' + ext);
     let j; try { j = await (await fetch('https://api.imgbb.com/1/upload?key=' + encodeURIComponent(IMGBB), { method: 'POST', body: fd })).json(); } catch (e) { throw new Error('imgbb'); }
     if (!j || !j.success) throw new Error('imgbb');
     return j.data.url || j.data.display_url; // direct link of the uploaded image (already resized to 1200px)
