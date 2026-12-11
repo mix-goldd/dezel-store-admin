@@ -608,8 +608,37 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
     const f = $('ofs').value, L = orders.filter(o => !f || o.status === f);
     $('olist').innerHTML = L.length ? L.map(o => '<div class="row crow" data-id="' + o.id + '" data-a="oopen" style="cursor:pointer"><div><div class="nm">#' + esc(orderCode(o)) + ' · ' + esc(o.name) + '</div><div class="sub">' + esc(ga(o.governorate)) + ' · $' + fm(o.total) + ' · ' + new Date(o.created_at).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) + '</div></div><div class="acts"><span class="st s-' + o.status + '" style="margin-inline-end:0;cursor:default">' + ST[o.status] + '</span></div></div>').join('') : '<p class="empty">لا توجد طلبات.</p>';
   }
+  let receiptUrl = '', receiptBusy = false, receiptState = '';
+  function receiptSection(o) {
+    receiptState = '';
+    if (o.status === 'delivered') {
+      receiptUrl = '';
+      return '<section class="cg" id="receiptClaim" style="padding:14px;margin:14px 0"><div class="nm" style="color:var(--gold2);margin-bottom:8px">تأكيد الاستلام</div><p class="sub" id="receiptMsg" role="status" style="line-height:1.8">جارٍ تحميل حالة رابط الاستلام…</p></section>';
+    }
+    if (o.status !== 'shipped') { receiptUrl = ''; return ''; }
+    return '<section class="cg" id="receiptClaim" style="padding:14px;margin:14px 0"><div class="nm" style="color:var(--gold2);margin-bottom:8px">استلام الطلب</div><p class="sub" style="margin-bottom:10px;line-height:1.8">أدخل رمز الإدارة أو شركة الشحن لإصدار رابط الاستلام. لن يتم حفظ الرمز.</p><div class="f"><label for="receiptCode">رمز الإدارة / شركة الشحن</label><input id="receiptCode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div><button type="button" class="btn" id="receiptIssue" style="width:100%">إصدار رابط الاستلام</button><p class="sub" id="receiptMsg" role="status" style="margin-top:10px;line-height:1.8">جارٍ تحميل حالة الرابط…</p><div id="receiptResult" hidden><div class="f"><label for="receiptUrl">رابط الاستلام</label><input id="receiptUrl" type="url" dir="ltr" readonly></div><button type="button" class="btn ghost" id="receiptCopy" style="width:100%">نسخ الرابط</button><p class="sub" id="receiptExpiry" style="margin-top:8px"></p></div></section>';
+  }
+  async function loadReceiptStatus(orderId) {
+    receiptUrl = '';
+    try {
+      const { data, error } = await sb.functions.invoke('receipt-claim', { body: { action: 'status', order_id: orderId } });
+      if (error || !data || data.ok !== true) throw error || new Error('status failed');
+      if (!ocur || ocur.id !== orderId || !['shipped', 'delivered'].includes(ocur.status)) return;
+      const msg = $('receiptMsg'); if (!msg) return;
+      const labels = { active: 'فعّال', consumed: 'مُستهلك', expired: 'منتهي الصلاحية', revoked: 'ملغى', locked: 'موقوف بعد المحاولات', not_found: 'لم يصدر رابط لهذا الطلب' };
+      receiptState = String(data.status || '');
+      const statusText = labels[data.status] || 'حالة غير متاحة';
+      const attempts = Number(data.attempts) || 0;
+      const attemptText = data.status === 'not_found' ? '' : ' · المحاولات: ' + attempts + ' من ' + (Number(data.max_attempts) || 5);
+      const expiryText = data.expires_at ? ' · ينتهي: ' + esc(new Date(data.expires_at).toLocaleString('ar-EG')) : '';
+      const consumedText = data.consumed_at ? ' · تم تأكيد الاستلام: ' + esc(new Date(data.consumed_at).toLocaleString('ar-EG')) : '';
+      msg.innerHTML = 'حالة الرابط: ' + statusText + attemptText + expiryText + consumedText;
+    } catch (e) {
+      const msg = $('receiptMsg'); if (msg) msg.textContent = 'تعذّر تحميل حالة رابط الاستلام. يمكنك المحاولة مجددًا.';
+    }
+  }
   function oform(o) {
-    ocur = o; $('omt').textContent = 'طلب #' + orderCode(o);
+    ocur = o; receiptUrl = ''; receiptState = ''; $('omt').textContent = 'طلب #' + orderCode(o);
     $('obody').innerHTML = '<div class="sg"><div class="sl">العميل</div><div class="nm">' + esc(o.name) + '</div><div class="sub">' + esc(ga(o.governorate)) + ' · ' + esc(o.area) + '</div>'
       + (o.building_number ? '<div class="sub" style="margin-top:6px">رقم العمارة: ' + esc(o.building_number) + '</div>' : '')
       + (o.delivery_latitude != null && o.delivery_longitude != null && Number.isFinite(Number(o.delivery_latitude)) && Number.isFinite(Number(o.delivery_longitude)) ? '<div class="sub" style="margin-top:6px"><a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=' + Number(o.delivery_latitude).toFixed(6) + '&amp;mlon=' + Number(o.delivery_longitude).toFixed(6) + '#map=17/' + Number(o.delivery_latitude).toFixed(6) + '/' + Number(o.delivery_longitude).toFixed(6) + '">فتح موقع العميل على الخريطة ↗</a></div>' : '')
@@ -617,11 +646,46 @@ h3{font-weight:600;margin:8px 0 12px;color:var(--gold2)}
       + (o.phone2 ? '<div class="sub" style="margin-top:8px">رقم إضافي: ' + esc(o.phone2) + '</div>' : '') + '</div>'
       + '<div class="sg"><div class="sl">المنتجات</div>' + (o.order_items || []).map(i => '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)"><span>' + esc(i.name) + ' × ' + i.qty + '</span><span>$' + fm(i.price * i.qty) + '</span></div>').join('')
       + '<div style="display:flex;justify-content:space-between;padding:9px 0;color:var(--mut)"><span>الشحن</span><span>$' + fm(o.shipping) + '</span></div><div style="display:flex;justify-content:space-between;padding:12px 0;font-weight:600"><span>الإجمالي</span><span>$' + fm(o.total) + '</span></div></div>'
-      + '<div class="sg"><div class="sl">حالة الطلب</div><div class="stbtns">' + Object.entries(ST).map(([k, v]) => '<button class="bt' + (o.status === k ? ' on' : '') + '" data-s="' + k + '">' + v + '</button>').join('') + '</div></div>';
+      + '<div class="sg"><div class="sl">حالة الطلب</div><div class="stbtns">' + Object.entries(ST).filter(([k]) => k !== 'delivered').map(([k, v]) => '<button class="bt' + (o.status === k ? ' on' : '') + '" data-s="' + k + '">' + v + '</button>').join('') + '</div></div>'
+      + receiptSection(o);
     $('om').classList.add('open');
+    if (['shipped', 'delivered'].includes(o.status)) loadReceiptStatus(o.id);
   }
   $('olist').onclick = e => { const r = e.target.closest('[data-a="oopen"]'); if (r) oform(orders.find(x => x.id === r.dataset.id)); };
   $('obody').onclick = async e => {
+    const issue = e.target.closest('#receiptIssue');
+    if (issue) {
+      if (!ocur || ocur.status !== 'shipped' || receiptBusy) return;
+      if (receiptState === 'active' && !confirm('يوجد رابط فعّال. إصدار رابط جديد سيُعطّل الرابط السابق فورًا. هل تريد المتابعة؟')) return;
+      const codeInput = $('receiptCode'), code = codeInput ? codeInput.value.trim() : '';
+      if (!code) return toast('أدخل رمز الإدارة أو شركة الشحن أولًا', 1);
+      receiptBusy = true; issue.disabled = true;
+      const msg = $('receiptMsg'); if (msg) msg.textContent = 'جارٍ إصدار رابط الاستلام…';
+      const result = $('receiptResult'); if (result) result.hidden = true;
+      receiptUrl = '';
+      const issuingOrderId = ocur.id;
+      try {
+        const { data, error } = await sb.functions.invoke('receipt-claim', { body: { action: 'issue', order_id: issuingOrderId, receipt_code: code } });
+        if (error || !data || data.ok !== true || !data.receipt_url) throw error || new Error('issue failed');
+        if (!ocur || ocur.id !== issuingOrderId || ocur.status !== 'shipped' || !issue.isConnected) return;
+        receiptUrl = data.receipt_url; codeInput.value = '';
+        receiptState = 'active';
+        const urlInput = $('receiptUrl'); if (urlInput) urlInput.value = receiptUrl;
+        const expiry = $('receiptExpiry'); if (expiry) expiry.textContent = data.expires_at ? 'تنتهي الصلاحية: ' + new Date(data.expires_at).toLocaleString('ar-EG') : 'لم تُحدد مهلة للصلاحية.';
+        if (result) result.hidden = false;
+        if (msg) msg.textContent = 'تم إصدار رابط استلام جديد.';
+      } catch (err) {
+        codeInput.value = '';
+        if (msg) msg.textContent = 'تعذّر إصدار رابط الاستلام. تحقق من الرمز وحاول مرة أخرى.';
+      } finally { receiptBusy = false; if (issue.isConnected) issue.disabled = false; }
+      return;
+    }
+    if (e.target.closest('#receiptCopy')) {
+      if (!receiptUrl) return toast('لا يوجد رابط متاح للنسخ', 1);
+      try { await navigator.clipboard.writeText(receiptUrl); toast('تم نسخ الرابط'); }
+      catch (err) { const input = $('receiptUrl'); if (input) { input.focus(); input.select(); } toast('تعذّر النسخ تلقائيًا؛ حدّد الرابط وانسخه', 1); }
+      return;
+    }
     const b = e.target.closest('[data-s]'); if (!b) return;
     const { error } = await sb.from('orders').update({ status: b.dataset.s }).eq('id', ocur.id);
     if (error) return toast('تعذّر تحديث الحالة', 1);
